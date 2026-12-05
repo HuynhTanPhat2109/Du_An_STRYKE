@@ -10,9 +10,14 @@ if (PHP_SAPI !== 'cli' || !in_array('--run', $argv, true)) {
 }
 require dirname(__DIR__) . '/vendor/autoload.php';
 Dotenv\Dotenv::createImmutable(dirname(__DIR__))->load();
+require_once __DIR__ . '/support/baseline.php';
+baselineConnection(false);
 $config = require dirname(__DIR__) . '/config/database.php';
 $database = getenv('STRYKE_TEST_DB') ?: '';
 $base = rtrim(getenv('STRYKE_TEST_URL') ?: '', '/');
+if ($base !== baselineHttpUrl()) {
+    throw new BaselineBlocked('Facility HTTP target was not started by this test.');
+}
 if (!preg_match('/\Astryke_pr2_test_[a-f0-9]{10}\z/', $database) || $database === $config['dbname']
     || !in_array($config['host'], ['127.0.0.1', 'localhost', '::1'], true)
     || parse_url($base, PHP_URL_HOST) !== '127.0.0.1' || parse_url($base, PHP_URL_SCHEME) !== 'http'
@@ -202,13 +207,14 @@ foreach (['co-so', 'san'] as $module) {
 foreach ($logins as $role => $login) {
     $client = facilityClient();
     $roleToken = facilityLogin($client, $login['username'], $password, $login['home']);
+    $hasAdminLayout = $role !== 'KHACH_HANG';
     foreach (['/account', '/account/settings', $login['home']] as $path) {
         $response = facilityRequest($client, $path);
         checkFacility($response['status'] === 200, $role . ' account/area accessible');
-        checkFacility(str_contains($response['body'], 'class="admin-sidebar"') === ($role === 'QUAN_TRI_TAP_DOAN'), $role . ' correct layout');
+        checkFacility(str_contains($response['body'], 'class="admin-sidebar"') === $hasAdminLayout, $role . ' correct layout');
     }
     $invalidPassword = facilityRequest($client, '/account/password', ['_token' => $roleToken]);
-    checkFacility($invalidPassword['status'] === 422 && str_contains($invalidPassword['body'], 'class="admin-sidebar"') === ($role === 'QUAN_TRI_TAP_DOAN'), 'password validation keeps role layout');
+    checkFacility($invalidPassword['status'] === 422 && str_contains($invalidPassword['body'], 'class="admin-sidebar"') === $hasAdminLayout, 'password validation keeps role layout');
     if ($role === 'QUAN_TRI_TAP_DOAN') {
         checkFacility(facilityRequest($client, '/account', ['_token' => $roleToken, 'name' => 'Not a customer'])['status'] === 403, 'Admin cannot edit customer profile');
         continue;
@@ -289,7 +295,7 @@ $booking = insertFacilityFixture('dat_san', ['ma_co_so' => $f, 'ma_khach_hang' =
 $detail = insertFacilityFixture('chi_tiet_dat_san', ['ma_dat_san' => $booking, 'ma_san' => $s,
     'ten_san_snapshot' => $court['ten_san'], 'ngay_choi' => date('Y-m-d', strtotime('+1 day')),
     'gio_bat_dau' => '08:00', 'gio_ket_thuc' => '10:00', 'don_gia' => 100000, 'thanh_tien' => 200000]);
-foreach ([['CHO_XAC_NHAN', null, false], ['CHO_THANH_TOAN', date('Y-m-d H:i:s', time() + 3600), true],
+foreach ([['CHO_XAC_NHAN', null, true], ['CHO_THANH_TOAN', date('Y-m-d H:i:s', time() + 3600), true],
     ['CHO_THANH_TOAN', date('Y-m-d H:i:s'), false],
     ['DA_XAC_NHAN', null, true], ['HOAN_THANH', null, false], ['HET_HAN', null, false], ['DA_HUY', null, false]] as [$state, $expiry, $blocks]) {
     $needsHold = !in_array($state, ['CHO_XAC_NHAN', 'DA_HUY'], true);

@@ -4,9 +4,10 @@ const path = require('node:path');
 const http = require('node:http');
 const assert = require('node:assert/strict');
 const {spawn, execFileSync} = require('node:child_process');
+const {baselineBrowserUrl} = require('./support/browser.cjs');
 const output = path.resolve('storage/temp/history-review');
 fs.mkdirSync(output, {recursive: true});
-const html = execFileSync('C:/xampp/php/php.exe', ['tests/booking-history.php', '--render'], {encoding:'utf8'});
+const html = execFileSync(process.env.PHP_BINARY || 'php', ['tests/booking-history.php', '--render'], {encoding:'utf8'});
 const server = http.createServer((req,res) => {
     const resource = new URL(req.url, 'http://localhost').pathname;
     if (resource === '/history') {res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);return;}
@@ -28,7 +29,7 @@ function send(method,params={},sessionId) {return new Promise((resolve,reject)=>
 (async()=>{
     await new Promise(r=>server.listen(0,'127.0.0.1',r));
     const profile=path.join(output,'chrome-'+Date.now());
-    chrome=spawn('C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless','--disable-gpu','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile],{stdio:'ignore',windowsHide:true});
+    chrome=spawn(process.env.CHROME_BINARY || 'C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless','--disable-gpu','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile],{stdio:'ignore',windowsHide:true});
     await until(()=>fs.existsSync(path.join(profile,'DevToolsActivePort')));
     const [port,endpoint]=fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').trim().split('\n');
     socket=new WebSocket('ws://127.0.0.1:'+port+endpoint);
@@ -72,7 +73,7 @@ function send(method,params={},sessionId) {return new Promise((resolve,reject)=>
         fs.writeFileSync(path.join(output,width+'.png'),Buffer.from(shot.data,'base64'));checks+=5;
     }
     // Public real application checks: GET only, no test endpoint/session injection.
-    const base='http://localhost/BaiTapNhomPHP/public/index.php';
+    const base = await baselineBrowserUrl() + '/index.php';
     const guest=await fetch(base+'?route=%2Fbooking%2Fhistory',{redirect:'manual'});
     assert.equal(guest.status,303);assert.match(guest.headers.get('location'),/route=%2Flogin/);checks+=2;
     for(const route of ['/', '/courts']) {

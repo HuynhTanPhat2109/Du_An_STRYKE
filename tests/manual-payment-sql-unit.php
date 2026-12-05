@@ -3,7 +3,9 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Real manual-payment service + InvoiceService + SQLite RAM. No .env/MySQL/provider.
 // A statement guard models native PDO's unique named bindings; FOR UPDATE is not tested.
 define('STRYKE_PR6_CONTRACT', true);
+define('STRYKE_PR6_INDEPENDENT_BOOKINGS', true);
 require __DIR__ . '/fixtures/booking-pr6.php';
+require __DIR__ . '/support/baseline.php';
 
 use App\Services\{BookingManagementService, ValidationException};
 use Core\HttpException;
@@ -71,16 +73,22 @@ try {
     $check($pdo->query('SELECT * FROM chi_tiet_dich_vu_dat ORDER BY 1')->fetchAll() === $saved, 'snapshots not repriced or changed');
     $committed = $snapshot();
     foreach (['SQL-REGRESSION', 'OTHER-TRANSACTION'] as $txn) {
-        $reject(fn() => $confirm(1, $txn), 'booking');
+        $reject(fn() => $confirm(1, $txn), 409);
         $check($snapshot() === $committed, 'repeat click cannot change stock/payment/booking/invoice');
     }
 
-    // Receipt-waiting state from the reported example: SQL compatibility only.
-    // Receipt normalization must preserve the original unexpired hold.
-    $reset(); $pdo->exec("UPDATE dat_san SET trang_thai_dat_san='CHO_XAC_NHAN' WHERE ma_dat_san=1");
+    $reset();
+    $receipt = baselineReceiptFixture(1);
+    $pdo->prepare('UPDATE thanh_toan SET anh_minh_chung=?, minh_chung_gui_luc=? WHERE ma_dat_san=1')
+        ->execute([$receipt, date('Y-m-d H:i:s', time()-420)]);
+    $pdo->prepare("UPDATE dat_san SET trang_thai_dat_san='CHO_XAC_NHAN',
+        bat_dau_giu_san_luc=?, het_han_giu_san_luc=? WHERE ma_dat_san=1")
+        ->execute([date('Y-m-d H:i:s', time()-480), date('Y-m-d H:i:s', time()-120)]);
+    $deadline = $pdo->query('SELECT het_han_giu_san_luc FROM dat_san WHERE ma_dat_san=1')->fetchColumn();
     $confirm(); $receiptCommitted = $snapshot();
     $check((int) $pdo->query('SELECT so_luong_ton FROM dich_vu WHERE ma_dich_vu=1')->fetchColumn() === 198, 'CHO_XAC_NHAN path deducts exactly two with strict SQL bindings');
-    $reject(fn() => $confirm(), 'booking'); $check($snapshot() === $receiptCommitted, 'repeated receipt confirmation has no second deduction');
+    $check($receiptCommitted['dat_san'][0]['het_han_giu_san_luc'] === $deadline, 'receipt approval never renews the original deadline');
+    $reject(fn() => $confirm(), 409); $check($snapshot() === $receiptCommitted, 'repeated receipt confirmation has no second deduction');
 
     // Eligibility checks already supported; do not redefine reconciliation semantics.
     foreach ([['', '60000.00', 'ma_giao_dich'], ['OK-TXN', '1.00', 'so_tien_thuc_nhan']] as [$txn, $amount, $field]) {
@@ -88,10 +96,10 @@ try {
     }
     foreach (['DA_HUY', 'HET_HAN'] as $state) {
         $reset(); $pdo->prepare('UPDATE dat_san SET trang_thai_dat_san=? WHERE ma_dat_san=1')->execute([$state]);
-        $before = $snapshot(); $reject(fn() => $confirm(), 'booking'); $check($snapshot() === $before, 'cancelled/expired without reconciliation is rejected');
+        $before = $snapshot(); $reject(fn() => $confirm(), 409); $check($snapshot() === $before, 'cancelled/expired without reconciliation is rejected');
     }
     $reset(); $pdo->exec("UPDATE dat_san SET het_han_giu_san_luc='2000-01-01 00:00:00' WHERE ma_dat_san=1");
-    $before = $snapshot(); $reject(fn() => $confirm(), 'booking'); $check($snapshot() === $before, 'overdue pending without reconciliation is rejected and rolled back');
+    $before = $snapshot(); $reject(fn() => $confirm(), 409); $check($snapshot() === $before, 'overdue pending without reconciliation is rejected and rolled back');
     $reset(); $pdo->exec('DELETE FROM thanh_toan WHERE ma_dat_san=1');
     $before = $snapshot(); $reject(fn() => $confirm(), 'payment'); $check($snapshot() === $before, 'missing payment cannot persist confirmation');
     $reset(); $pdo->exec("UPDATE thanh_toan SET trang_thai='THANH_CONG' WHERE ma_dat_san=1");
@@ -144,7 +152,7 @@ try {
     $confirm(1, 'RENTAL-ONCE');
     $check((int) $pdo->query('SELECT so_luong_ton FROM dich_vu WHERE ma_dich_vu=1')->fetchColumn() === 4, 'existing manual payment writer deducts rental 6 - 2 = 4');
     $paidRental = $snapshot();
-    $reject(fn() => $confirm(1, 'RENTAL-ONCE'), 'booking');
+    $reject(fn() => $confirm(1, 'RENTAL-ONCE'), 409);
     $check($snapshot() === $paidRental, 'sequential repeated rental confirmation leaves stock/payment/booking unchanged');
     $check($pdo->query('SELECT * FROM chi_tiet_dich_vu_dat ORDER BY 1')->fetchAll() === $rentalSnapshot, 'rental payment preserves saved service snapshot');
     $report = ['status' => 'PASS', 'checks' => $checks, 'mode' => 'SQLite RAM + native-binding guard; real service code', 'not_run' => ['MySQL DML/row locks', 'Concurrent confirmation clicks', 'Bank provider callback'], 'state_guards' => 'Cancelled/expired bookings and terminal payments are rejected; receipt normalization preserves expiry'];
@@ -153,4 +161,5 @@ try {
 }
 file_put_contents($output . '/unit-report.json', json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
 echo json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), PHP_EOL;
+if ($report['status'] === 'PASS') echo "PASS: $checks manual payment SQL and rollback checks.\n";
 exit($report['status'] === 'PASS' ? 0 : 1);

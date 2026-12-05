@@ -3,6 +3,8 @@
 if (PHP_SAPI!=='cli' || !in_array($argv[1]??'', ['--run','--worker','--expire-worker'],true)) exit("php tests/booking-integration.php --run [--browser]\n");
 require dirname(__DIR__).'/vendor/autoload.php';
 Dotenv\Dotenv::createImmutable(dirname(__DIR__))->load();
+require_once __DIR__ . '/support/baseline.php';
+baselineConnection(false);
 $config=require dirname(__DIR__).'/config/database.php';
 if (!in_array($config['host'],['localhost','127.0.0.1','::1'],true)) throw new RuntimeException('Local isolated database required');
 date_default_timezone_set('Asia/Ho_Chi_Minh');
@@ -39,7 +41,7 @@ function raceBookings(array $calls): array {
     $jobs=[];
     try {
         foreach($calls as $args) {
-            $process=proc_open([PHP_BINARY,__FILE__,'--worker',$db,base64_encode(json_encode($args))],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,dirname(__DIR__));
+            $process=proc_open([PHP_BINARY,'-d','variables_order=EGPCS',__FILE__,'--worker',$db,base64_encode(json_encode($args))],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,dirname(__DIR__));
             if(!is_resource($process)) throw new RuntimeException('Cannot start race worker');
             fclose($pipes[0]); $jobs[]=[$process,$pipes];
         }
@@ -90,7 +92,8 @@ try {
     rejectBooking(fn()=>$booking->quote($duplicate),422,'duplicate slots rejected');
     $past=$input;$past['date']='2020-01-01';rejectBooking(fn()=>$booking->quote($past),422,'past date rejected');
     rejectBooking(fn()=>$booking->quote($input,['services'=>[$foreignService=>1],'note'=>'']),409,'foreign facility service rejected');
-    rejectBooking(fn()=>$booking->quote($input,['services'=>[$rental=>1],'note'=>'']),409,'rental unsupported lifecycle rejected');
+    $rentalQuote=$booking->quote($input,['services'=>[$rental=>1],'note'=>'']);
+    checkBooking($rentalQuote['service_total']==='10000.00' && $rentalQuote['services'][0]['id']===$rental,'supported rental uses current stock and quote contract');
     rejectBooking(fn()=>App\Services\BookingService::extras([$serviceId=>-1],''),422,'negative quantity rejected');
     $extras=['services'=>[$serviceId=>2],'note'=>'<script>alert(1)</script>'];$quote=$booking->quote($input,$extras);$key=bin2hex(random_bytes(32));
     $id=$booking->confirm($customers[0],$key,$input,$extras,$quote['fingerprint']);
@@ -160,6 +163,7 @@ try {
     $paymentQuote = $booking->quote($paymentPick);
     $paymentBooking = $booking->confirm($customers[0],bin2hex(random_bytes(32)),$paymentPick,$none,$paymentQuote['fingerprint']);
     $deadline = $booking->inspect($paymentBooking,$customers[0])['het_han_giu_san_luc'];
+    $pdo->exec('DROP TABLE tai_khoan_ngan_hang_co_so'); // Deliberately reproduce the missing legacy migration in this disposable schema.
     try { $payments->createPaymentRequest($paymentBooking,$paymentQuote['total']); throw new RuntimeException('Missing bank table was ignored'); }
     catch (PDOException $e) { checkBooking((int)$e->errorInfo[1]===1146,'missing bank schema fails payment transaction'); }
     checkBooking((int)$pdo->query('SELECT COUNT(*) FROM thanh_toan')->fetchColumn()===0,'payment failure rolls back without losing booking');
@@ -206,8 +210,10 @@ try {
     $env=getenv();foreach($_ENV as $k=>$v)$env[$k]=$v;
     $env['DB_NAME']=$db;$env['APP_BASE_PATH']='/';
     $port=18989;
-    $server=proc_open([PHP_BINARY,'-d','variables_order=EGPCS','-d','session.save_path='.dirname(__DIR__).'/storage/temp','-S','127.0.0.1:'.$port,'-t','public'],[0=>['pipe','r'],1=>['file',dirname(__DIR__).'/storage/temp/booking-server.log','a'],2=>['file',dirname(__DIR__).'/storage/temp/booking-server.log','a']],$pipes,dirname(__DIR__),$env);
-    usleep(600000);
+    $env['STRYKE_BASELINE_URL'] = 'http://127.0.0.1:' . $port;
+    $env['STRYKE_BASELINE_HTTP_KEY'] = bin2hex(random_bytes(16));
+    $server=proc_open([PHP_BINARY,'-d','variables_order=EGPCS','-d','session.save_path='.dirname(__DIR__).'/storage/temp','-S','127.0.0.1:'.$port,'-t','public','tests/support/http.php'],[0=>['pipe','r'],1=>['file',dirname(__DIR__).'/storage/temp/booking-server.log','a'],2=>['file',dirname(__DIR__).'/storage/temp/booking-server.log','a']],$pipes,dirname(__DIR__),$env);
+    baselineWaitHttp($server, $env);
     $client=curl_init();curl_setopt_array($client,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_HEADER=>true,CURLOPT_COOKIEFILE=>'',CURLOPT_TIMEOUT=>15]);
     $http=static function(string $route,?array $post=null,array $query=[])use($client,$port):array {
         curl_setopt($client,CURLOPT_URL,'http://127.0.0.1:'.$port.'/index.php?'.http_build_query(['route'=>$route]+$query));
@@ -248,7 +254,9 @@ try {
     $post=['_token'=>$csrf,'draft'=>$draft,'services'=>[$serviceId=>1],'note'=>'<script>x</script>','quote'=>$hash];
     $r=$http('/booking/confirm',$post);checkBooking($r['status']===303,'HTTP confirm redirects to waiting');preg_match('/id=([0-9]+)/',$r['headers'],$m);$httpId=$m[1];
     $r=$http('/booking/confirm',$post);checkBooking($r['status']===303 && str_contains($r['headers'],'id='.$httpId),'HTTP retry same booking');
-    $r=$http('/booking/wait',null,['id'=>$httpId]);checkBooking($r['status']===200 && str_contains($r['body'],'data-payment-pending') && str_contains($r['body'],'đang được tích hợp'),'real waiting page without payment simulation');
+    $r=$http('/booking/wait',null,['id'=>$httpId]);checkBooking($r['status']===200 && str_contains($r['body'],'data-payment-pending')
+        && str_contains($r['body'],'data-download-qr') && str_contains($r['body'],'data-state="CHO_THANH_TOAN"'),
+        'real waiting page with configured synthetic bank and unpaid booking');
     file_put_contents(dirname(__DIR__).'/storage/temp/booking-wait-test.html',$r['body']);
     // A deterministic image in the isolated payment's exact cache key, never a real bank request.
     $testPayment=$payments->getPaymentByBooking($httpId);
@@ -328,7 +336,9 @@ try {
         && $pdo->query("SELECT het_han_giu_san_luc FROM dat_san WHERE ma_dat_san=$retryId")->fetchColumn()===$before,'recovered payment preserves booking and original expiry');
     // Real multipart upload through auth + CSRF + controller + image validation.
     checkBooking($http('/booking/receipt',['id'=>$retryId])['status']===403,'receipt submission requires CSRF');
-    checkBooking($http('/booking/receipt',null,['id'=>$retryId])['status']===405,'receipt submission cannot use GET');
+    checkBooking($http('/booking/receipt',null,['id'=>$retryId])['status']===404
+        && $payments->getPaymentByBooking($retryId)['anh_minh_chung']===null,
+        'GET only reads existing evidence and cannot submit a receipt');
     $uploadPath=tempnam(dirname(__DIR__).'/storage/temp','receipt-http-');
     $multipart=static function(array $data)use($client,$port):int {
         curl_setopt($client,CURLOPT_URL,'http://127.0.0.1:'.$port.'/index.php?route=%2Fbooking%2Freceipt');
@@ -342,7 +352,7 @@ try {
         checkBooking($booking->inspect($retryId,$customers[0])['trang_thai_dat_san']==='CHO_THANH_TOAN','invalid image does not change booking');
         file_put_contents($uploadPath,base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='));
         checkBooking($multipart(['_token'=>$csrf,'id'=>$retryId,'bien_lai'=>new CURLFile($uploadPath,'image/png','proof.png')])===303,'valid receipt redirects immediately to result');
-        $receiptFiles[]=App\Services\ReceiptImage::getReceiptFromNote($payments->getPaymentByBooking($retryId)['ghi_chu']);
+        $receiptFiles[]=[(int)$retryId, App\Services\ReceiptImage::getReceiptFromNote($payments->getPaymentByBooking($retryId)['ghi_chu'])];
         $result=$http('/booking/wait',null,['id'=>$retryId]);
         checkBooking($result['status']===200 && preg_match('/<section[^>]*data-payment-result(?![^>]*\bhidden\b)[^>]*>/',$result['body']) && !str_contains($result['body'],'data-receipt-waiting'),'receipt result replaces intermediate screen');
         file_put_contents(dirname(__DIR__).'/storage/temp/receipt-result-test.html',$result['body']);
@@ -381,13 +391,16 @@ try {
     checkBooking($http('/booking/cancel',['_token'=>$token($r),'id'=>$httpId])['status']===404,'HTTP ownership prevents cancellation by another customer');
     checkBooking($http('/booking/payment',['_token'=>$token($r),'id'=>$httpId])['status']===404,'HTTP ownership prevents payment retry by another customer');
     if (in_array('--browser',$argv,true)) {
-        $browser=proc_open(['node',__DIR__.'/booking-browser.cjs',json_encode(['port'=>$port,'facility'=>$facility,'court'=>$court,'date'=>$date,'db'=>$db])], [0=>['pipe','r'],1=>STDOUT,2=>STDERR], $browserPipes,dirname(__DIR__));
-        fclose($browserPipes[0]);
-        if(proc_close($browser)!==0) throw new RuntimeException('Browser checks failed');
+        baselineBrowserChild(['tests/booking-browser.cjs', json_encode(['port'=>$port,'facility'=>$facility,'court'=>$court,'date'=>$date,'db'=>$db])],
+            dirname(__DIR__) . '/storage/temp/booking-browser-child.log', '/^PASS: \d+ real Chrome booking\/realtime checks\.$/m', array_replace($env, ['DB_NAME' => $config['dbname']]));
     }
     echo "PASS: $checks isolated booking integration checks.\n";
 } finally {
     if(is_resource($server)){proc_terminate($server);proc_close($server);}
-    foreach($receiptFiles as $file)if($file)App\Services\ReceiptImage::remove($file);
+    foreach ($receiptFiles as [$bookingId, $path]) {
+        if ($path && ($file = App\Services\ReceiptImage::file($path, $bookingId))) {
+            unlink($file['absolute']);
+        }
+    }
     $admin->exec("DROP DATABASE `$db`");
 }

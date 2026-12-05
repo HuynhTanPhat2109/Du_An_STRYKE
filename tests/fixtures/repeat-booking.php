@@ -7,6 +7,8 @@ $root=dirname(__DIR__,2);require $root.'/vendor/autoload.php';Dotenv\Dotenv::cre
 $config=require $root.'/config/database.php';
 if($database===$config['dbname'] || !in_array($config['host'],['localhost','127.0.0.1','::1'],true))throw new RuntimeException('Unsafe test connection');
 $_ENV['DB_NAME']=$database;$_ENV['APP_BASE_PATH']='';date_default_timezone_set('Asia/Ho_Chi_Minh');
+require_once dirname(__DIR__) . '/support/baseline.php';
+baselineConnection();
 $receiptRoot=getenv('STRYKE_REPEAT_TEST_ROOT');ini_set('session.save_path',$receiptRoot.'/sessions');Core\Session::start();
 $_SERVER['REMOTE_ADDR']='repeat-booking-test'; // Isolate the real login throttle from real local users.
 header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://img.vietqr.io; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'");

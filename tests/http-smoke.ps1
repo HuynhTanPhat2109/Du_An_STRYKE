@@ -1,10 +1,13 @@
 param(
-    [string]$BaseUrl = 'http://localhost/BaiTapNhomPHP/public',
+    [string]$BaseUrl = $env:STRYKE_BASELINE_URL,
     [switch]$SkipDatabase
 )
 
 # Only GET requests, invalid registration and unsuccessful login.
 # Does not create accounts or alter the application database.
+if ($BaseUrl -notmatch '^http://127\.0\.0\.1:[0-9]+$' -or $BaseUrl -ne $env:STRYKE_BASELINE_URL -or -not $env:STRYKE_BASELINE_HTTP_KEY) {
+    throw 'Use tests/baseline.php http-smoke with an isolated web server.'
+}
 Add-Type -AssemblyName System.Net.Http
 $handler = New-Object System.Net.Http.HttpClientHandler
 $handler.AllowAutoRedirect = $false
@@ -32,6 +35,8 @@ function Post-Form([string]$Route, [hashtable]$Fields) {
 }
 
 try {
+    $identity = $client.GetStringAsync("$BaseUrl/__baseline").GetAwaiter().GetResult()
+    if ($identity -ne $env:STRYKE_BASELINE_HTTP_KEY) { throw 'Invalid isolated web server identity.' }
     $response = $client.GetAsync("$BaseUrl/index.php?route=/login").GetAwaiter().GetResult()
     Check-Status $response 200
     $html = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()

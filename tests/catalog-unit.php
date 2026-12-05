@@ -195,7 +195,10 @@ try {
     View::render('home', ['template' => 'admin/dashboard', 'isAdminArea' => true]);
     $homeHtml = ob_get_clean();
     checkCatalogUnit(strpos($homeHtml, 'hero-section') !== false, 'original customer homepage still renders');
-    checkCatalogUnit(strpos($homeHtml, '>Trang chủ</a>') !== false, 'customer navbar preserved');
+    $document = new DOMDocument();
+    $document->loadHTML($homeHtml, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $links = new DOMXPath($document);
+    checkCatalogUnit($links->query('//nav//a[normalize-space()="Trang chủ" and @href="' . url('/') . '"]')->length === 1, 'customer navbar preserved');
     checkCatalogUnit(strpos($homeHtml, '>Tổng quan</a>') === false, 'template cannot be overridden by view data');
     checkCatalogUnit(strpos($homeHtml, 'admin-sidebar') === false && strpos($homeHtml, '/assets/css/admin.css') === false, 'customer homepage has no Admin UI or styles');
 } finally {

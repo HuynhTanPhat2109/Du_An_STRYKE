@@ -3,7 +3,7 @@ const root=path.resolve(__dirname,'..'),out=fs.mkdtempSync(path.join(root,'stora
 (async()=>{
  const listener=net.createServer();await new Promise(r=>listener.listen(0,'127.0.0.1',r));const port=listener.address().port;await new Promise(r=>listener.close(r));
  const address=(route='/courts',query={})=>'http://127.0.0.1:'+port+'/index.php?'+new URLSearchParams({route,...query});
- const php=spawn('C:/xampp/php/php.exe',['-S','127.0.0.1:'+port,'-t','public','tests/fixtures/facility-services.php'],{cwd:root,windowsHide:true,env:{...process.env,STRYKE_FACILITY_SERVICES_TEST:'1'},stdio:['ignore','pipe','pipe']});
+ const php=spawn(process.env.PHP_BINARY||'php',['-S','127.0.0.1:'+port,'-t','public','tests/fixtures/facility-services.php'],{cwd:root,windowsHide:true,env:{...process.env,STRYKE_FACILITY_SERVICES_TEST:'1'},stdio:['ignore','pipe','pipe']});
  let log='',chrome,socket,sequence=0,checks=0;const jobs=new Map();php.stdout.on('data',c=>log+=c);php.stderr.on('data',c=>log+=c);
  const check=(ok,label)=>{assert.ok(ok,label);checks++};
  try{

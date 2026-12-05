@@ -7,8 +7,10 @@ if (PHP_SAPI !== 'cli' || !in_array('--run', $argv, true)) {
 }
 require dirname(__DIR__) . '/vendor/autoload.php';
 Dotenv\Dotenv::createImmutable(dirname(__DIR__))->load();
+require_once __DIR__ . '/support/baseline.php';
+baselineConnection(false);
 $pdo = (new Core\Database())->getConnection();
-$base = rtrim(getenv('AUTH_TEST_URL') ?: 'http://localhost/BaiTapNhomPHP/public', '/');
+$base = baselineHttpUrl();
 $username = 'pr2_' . bin2hex(random_bytes(4));
 $password = 'Pr2!' . bin2hex(random_bytes(4));
 $email = $username . '@example.test';
@@ -93,7 +95,7 @@ try {
     $loginForm = requestIntegration('/login');
     $token = integrationToken($loginForm);
     $wrong = requestIntegration('/login', ['_token' => $token, 'username' => $username, 'password' => 'Wrong1!x']);
-    verifyIntegration($wrong['status'] === 422 && strpos($wrong['body'], 'Đăng nhập thất bại: Tài khoản hoặc mật khẩu bị sai') !== false, 'generic failed login');
+    verifyIntegration($wrong['status'] === 422 && strpos($wrong['body'], 'Tên đăng nhập hoặc mật khẩu không chính xác') !== false, 'generic failed login');
     verifyIntegration(strpos($wrong['body'], 'aria-invalid="true"') === false, 'wrong credentials do not mark password invalid');
     $injection = requestIntegration('/login', ['_token' => $token, 'username' => "' OR 1=1 --", 'password' => 'Wrong1!x']);
     verifyIntegration($injection['status'] === 422, 'SQL injection cannot log in');
@@ -162,7 +164,10 @@ try {
         'new password hash stored, old password rejected');
     $password = $newPassword;
     $accountPage = requestIntegration('/account');
-    verifyIntegration(requestIntegration('/customer')['status'] === 200, 'correct role allowed');
+    $customerHome = requestIntegration('/customer');
+    verifyIntegration($customerHome['status'] === 303
+        && preg_match('~^Location:\s*/index\.php\?route=%2F\s*$~mi', $customerHome['headers']) === 1,
+        'customer role can reach its home redirect');
     verifyIntegration(requestIntegration('/admin')['status'] === 403, 'wrong role denied');
     verifyIntegration(requestIntegration('/not-a-route')['status'] === 404, '404 page');
     verifyIntegration(requestIntegration('/logout')['status'] === 405, 'GET logout denied');

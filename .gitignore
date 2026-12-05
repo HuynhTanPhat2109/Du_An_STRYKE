@@ -32,6 +32,7 @@ auth.json
 # Local sessions, throttling state, screenshots and test artifacts
 /storage/temp/*
 !/storage/temp/.gitkeep
+/tests/baseline.local.php
 
 # Private payment evidence; never commit customer uploads.
 /storage/receipts/

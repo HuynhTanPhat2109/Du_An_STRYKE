@@ -7,5 +7,7 @@ $root=dirname(__DIR__,2);require $root.'/vendor/autoload.php';Dotenv\Dotenv::cre
 $config=require $root.'/config/database.php';
 if($db===$config['dbname']||!in_array($config['host'],['localhost','127.0.0.1','::1'],true))throw new RuntimeException('Unsafe test database');
 $_ENV['DB_NAME']=$db;$_ENV['APP_BASE_PATH']='';$_SERVER['REMOTE_ADDR']='employee-scope-'.$db;
+require_once dirname(__DIR__) . '/support/baseline.php';
+baselineConnection();
 ini_set('session.save_path',getenv('STRYKE_EMPLOYEE_TEST_ROOT').'/sessions');
 require $root.'/public/index.php';

@@ -3,6 +3,8 @@
 if (PHP_SAPI !== 'cli' || !in_array($argv[1] ?? '', ['--run','--expire','--add-price'], true)) exit("php tests/repeat-booking-integration.php --run [--baseline]\n");
 require dirname(__DIR__).'/vendor/autoload.php';
 Dotenv\Dotenv::createImmutable(dirname(__DIR__))->load();
+require_once __DIR__ . '/support/baseline.php';
+baselineConnection(false);
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 $config=require dirname(__DIR__).'/config/database.php';
 if(!in_array($config['host'],['localhost','127.0.0.1','::1'],true))throw new RuntimeException('Local isolated test required');

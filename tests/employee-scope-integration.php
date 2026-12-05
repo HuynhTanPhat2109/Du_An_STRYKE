@@ -2,6 +2,8 @@
 // Opt-in. Copy DDL only; all test records live in a newly owned disposable database.
 if(PHP_SAPI!=='cli' || ($argv[1]??'')!=='--run')exit("php tests/employee-scope-integration.php --run\n");
 require dirname(__DIR__).'/vendor/autoload.php';Dotenv\Dotenv::createImmutable(dirname(__DIR__))->load();
+require_once __DIR__ . '/support/baseline.php';
+baselineConnection(false);
 $config=require dirname(__DIR__).'/config/database.php';
 if(!in_array($config['host'],['127.0.0.1','localhost','::1'],true))throw new RuntimeException('Local database required');
 $connect=static function(?string $db=null)use($config):PDO{

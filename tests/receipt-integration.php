@@ -3,6 +3,8 @@
 if (PHP_SAPI !== 'cli' || !in_array($argv[1] ?? '', ['--run','--worker'], true)) exit("php tests/receipt-integration.php --run\n");
 require dirname(__DIR__).'/vendor/autoload.php';
 Dotenv\Dotenv::createImmutable(dirname(__DIR__))->load();
+require_once __DIR__ . '/support/baseline.php';
+baselineConnection(false);
 $config = require dirname(__DIR__).'/config/database.php';
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 function connection(?string $db = null): PDO {
@@ -35,7 +37,7 @@ function race(array $calls, ?int $bookingLock = null, int $delay = 350000): arra
     $jobs=[];
     try {
         foreach ($calls as $call) {
-            $proc=proc_open([PHP_BINARY,__FILE__,'--worker',$db,base64_encode(json_encode($call))],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,dirname(__DIR__));
+            $proc=proc_open([PHP_BINARY,'-d','variables_order=EGPCS',__FILE__,'--worker',$db,base64_encode(json_encode($call))],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,dirname(__DIR__));
             if (!is_resource($proc)) throw new RuntimeException('Worker unavailable');
             fclose($pipes[0]); $jobs[]=[$proc,$pipes];
         }
@@ -54,8 +56,6 @@ try {
     $pdo=connection($db);
     $sql=preg_replace('/CREATE DATABASE.*?;|USE quanly_chuoi_san_the_thao;/s','',file_get_contents($root.'/database/quanly_chuoi_san_the_thao.sql'));
     $pdo->exec($sql);
-    $pdo->exec(file_get_contents($root.'/database/migrations/20261101_tai_khoan_ngan_hang_co_so.sql'));
-    $pdo->exec(file_get_contents($root.'/database/migrations/20261102_hoa_don_fields.sql'));
     $company=insertFixture('cong_ty_nhuong_quyen',['ten_cong_ty'=>'Receipt test','dia_chi'=>'Test']);
     $facility=insertFixture('co_so',['ma_cong_ty'=>$company,'ten_co_so'=>'Receipt facility','dia_chi'=>'Test','gio_mo_cua'=>'05:00','gio_dong_cua'=>'23:00']);
     $type=insertFixture('loai_san',['ma_bo_mon'=>1,'ten_loai_san'=>'Test']);
@@ -123,7 +123,8 @@ try {
     $review=$create(10,false);$booking->acceptReceipt($review,$customer,$image($review));
     // Legacy conflicting records must be rejected instead of silently double-confirming.
     $other=insertFixture('dat_san',['ma_co_so'=>$facility,'ma_khach_hang'=>$customer,'trang_thai_dat_san'=>'DA_XAC_NHAN','bat_dau_giu_san_luc'=>date('Y-m-d H:i:s'),'het_han_giu_san_luc'=>date('Y-m-d H:i:s',time()+360)]);
-    insertFixture('chi_tiet_dat_san',['ma_dat_san'=>$other,'ma_san'=>$court,'ngay_choi'=>$date,'gio_bat_dau'=>'10:00','gio_ket_thuc'=>'10:30','don_gia'=>100000,'thanh_tien'=>50000]);
+    insertFixture('chi_tiet_dat_san',['ma_dat_san'=>$other,'ma_san'=>$court,'ten_san_snapshot'=>'Receipt test court',
+        'ngay_choi'=>$date,'gio_bat_dau'=>'10:00','gio_ket_thuc'=>'10:30','don_gia'=>100000,'thanh_tien'=>50000]);
     checkReceipt(!executeAction($pdo,['approve',[$review,'LEGACY-CONFLICT','50000',null,null,$user]])['ok'],'legacy overlapping order cannot be approved');
     echo "$checks receipt integration checks passed in disposable database.\n";
 } finally {

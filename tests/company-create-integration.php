@@ -3,6 +3,8 @@
 if (PHP_SAPI !== 'cli' || !in_array('--run', $argv, true)) exit("php tests/company-create-integration.php --run [--label=before]\n");
 require dirname(__DIR__) . '/vendor/autoload.php';
 Dotenv\Dotenv::createImmutable(dirname(__DIR__))->load();
+require_once __DIR__ . '/support/baseline.php';
+baselineConnection(false);
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 $root = dirname(__DIR__);
 $config = require $root . '/config/database.php';
@@ -41,13 +43,15 @@ try {
     $address = stream_socket_get_name($socket, false); fclose($socket);
     $base = 'http://' . $address;
     $environment = array_merge(getenv(), ['DB_HOST'=>$config['host'],'DB_PORT'=>(string)$config['port'],'DB_NAME'=>$database,'DB_USER'=>$config['username'],'DB_PASS'=>$config['password'],'APP_BASE_PATH'=>'/']);
-    $server = proc_open([PHP_BINARY,'-d','variables_order=EGPCS','-d','session.save_path='.$directory.'/sessions','-S',$address,'-t',$root.'/public'], [0=>['pipe','r'],1=>['file',$directory.'/server.log','a'],2=>['file',$directory.'/server.log','a']], $pipes, $root, $environment, ['bypass_shell'=>true]);
+    $environment['STRYKE_BASELINE_URL'] = $base;
+    $environment['STRYKE_BASELINE_HTTP_KEY'] = bin2hex(random_bytes(16));
+    $server = proc_open([PHP_BINARY,'-d','variables_order=EGPCS','-d','session.save_path='.$directory.'/sessions','-S',$address,'-t',$root.'/public','tests/support/http.php'], [0=>['pipe','r'],1=>['file',$directory.'/server.log','a'],2=>['file',$directory.'/server.log','a']], $pipes, $root, $environment, ['bypass_shell'=>true]);
     if (!is_resource($server)) throw new RuntimeException('HTTP test server failed');
     fclose($pipes[0]);
-    $ip = '127.0.0.' . random_int(100,240);
-    $client = static function() use ($ip): CurlHandle {
+    baselineWaitHttp($server, $environment);
+    $client = static function(): CurlHandle {
         $curl = curl_init();
-        curl_setopt_array($curl,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_HEADER=>true,CURLOPT_COOKIEFILE=>'',CURLOPT_FOLLOWLOCATION=>false,CURLOPT_TIMEOUT=>15,CURLOPT_INTERFACE=>$ip]);
+        curl_setopt_array($curl,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_HEADER=>true,CURLOPT_COOKIEFILE=>'',CURLOPT_FOLLOWLOCATION=>false,CURLOPT_TIMEOUT=>15]);
         return $curl;
     };
     $request = static function(CurlHandle $curl, string $route, ?array $fields = null, array $query = []) use ($base): array {
@@ -65,7 +69,6 @@ try {
         foreach($tags[0] as $tag) if(preg_match('/name="([^"]+)"/',$tag,$name)&&preg_match('/value="([^"]*)"/',$tag,$value)) $fields[$name[1]]=html_entity_decode($value[1],ENT_QUOTES,'UTF-8');
         return $fields;
     };
-    for($i=0;$i<50;$i++){try{$probe=$request($client(),'/login');if($probe['status']===200)break;}catch(Throwable $ignored){}usleep(100000);}
     $login = static function(string $username) use ($client,$request,$hidden): CurlHandle {
         $curl=$client();$fields=$hidden($request($curl,'/login'));
         $r=$request($curl,'/login',$fields+['username'=>$username,'password'=>'Company1!']);

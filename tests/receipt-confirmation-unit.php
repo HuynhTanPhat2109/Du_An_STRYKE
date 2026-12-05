@@ -1,6 +1,7 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 define('STRYKE_PR6_CONTRACT', true);
+define('STRYKE_PR6_INDEPENDENT_BOOKINGS', true);
 define('STRYKE_RECEIPT_NUMERIC', true);
 require __DIR__ . '/fixtures/booking-pr6.php';
 use App\Services\{BookingManagementService, BookingReceiptService, ReceiptImage, ValidationException};
@@ -93,9 +94,13 @@ try {
     $pdo->exec("UPDATE thanh_toan SET minh_chung_gui_luc='2000-01-01 00:00:00' WHERE ma_dat_san=1");
     $reject(fn()=>$service->confirmReceiptPayment(1,$admin,$version),'changed evidence requires operator review again');
     $reset(); $pdo->exec("UPDATE dat_san SET trang_thai_dat_san='CHO_XAC_NHAN' WHERE ma_dat_san=1");
-    $check((new App\Models\Booking($pdo))->reserved(1,date('Y-m-d H:i:s'))===2,'legacy receipt-waiting booking still reserves stock until original deadline');
+    $check((new App\Models\Booking($pdo))->reserved(1,date('Y-m-d H:i:s'))===2,'receipt-waiting booking reserves stock');
     $pdo->exec("UPDATE dat_san SET het_han_giu_san_luc='2000-01-01 00:00:00' WHERE ma_dat_san=1");
-    $check((new App\Models\Booking($pdo))->reserved(1,date('Y-m-d H:i:s'))===0,'expired receipt-waiting hold releases virtual stock without physical adjustment');
+    $check((new App\Models\Booking($pdo))->reserved(1,date('Y-m-d H:i:s'))===2
+        && (int)$snapshot()['dich_vu'][0]['so_luong_ton']===200,'receipt review keeps virtual stock after original deadline');
+    $pdo->exec("UPDATE dat_san SET trang_thai_dat_san='HET_HAN' WHERE ma_dat_san=1");
+    $check((new App\Models\Booking($pdo))->reserved(1,date('Y-m-d H:i:s'))===0
+        && (int)$snapshot()['dich_vu'][0]['so_luong_ton']===200,'terminal booking releases only virtual stock');
     foreach ([['ten_vai_tro'=>'KHACH_HANG','ma_khach_hang'=>20]+$identity,
         ['ten_vai_tro'=>'QUAN_LY_CONG_TY','ma_cong_ty'=>2]+$identity,
         ['ten_vai_tro'=>'QUAN_LY_CO_SO','ma_co_so'=>2]+$identity,

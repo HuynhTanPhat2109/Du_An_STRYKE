@@ -3,6 +3,8 @@
 if (PHP_SAPI !== 'cli' || ($argv[1] ?? '') !== '--run') exit("php tests/high-bug-fixes-integration.php --run [--only=BUG-001]\n");
 require dirname(__DIR__) . '/vendor/autoload.php';
 Dotenv\Dotenv::createImmutable(dirname(__DIR__))->load();
+require_once __DIR__ . '/support/baseline.php';
+baselineConnection(false);
 $root = dirname(__DIR__);
 $config = require $root . '/config/database.php';
 if (!in_array($config['host'], ['localhost', '127.0.0.1', '::1'], true)) throw new RuntimeException('Local test server required');
@@ -155,10 +157,12 @@ try {
         $address = stream_socket_get_name($listener, false); fclose($listener);
         $env = getenv(); foreach ($_ENV as $key => $value) $env[$key] = $value;
         $env['DB_NAME'] = $database; $env['APP_BASE_PATH'] = '/';
-        $server = proc_open([PHP_BINARY, '-d', 'variables_order=EGPCS', '-d', 'session.save_path=' . $directory . '/sessions', '-d', 'upload_max_filesize=8M', '-d', 'post_max_size=10M', '-S', $address, '-t', 'public'], [0 => ['pipe', 'r'], 1 => ['file', $directory . '/server.log', 'w'], 2 => ['file', $directory . '/server.log', 'a']], $pipes, $root, $env, ['bypass_shell' => true]);
+        $env['STRYKE_BASELINE_URL'] = 'http://' . $address;
+        $env['STRYKE_BASELINE_HTTP_KEY'] = bin2hex(random_bytes(16));
+        $server = proc_open([PHP_BINARY, '-d', 'variables_order=EGPCS', '-d', 'session.save_path=' . $directory . '/sessions', '-d', 'upload_max_filesize=8M', '-d', 'post_max_size=10M', '-S', $address, '-t', 'public', 'tests/support/http.php'], [0 => ['pipe', 'r'], 1 => ['file', $directory . '/server.log', 'w'], 2 => ['file', $directory . '/server.log', 'a']], $pipes, $root, $env, ['bypass_shell' => true]);
         if (!is_resource($server)) throw new RuntimeException('Test HTTP server unavailable');
         fclose($pipes[0]);
-        for ($i = 0; $i < 60; $i++) { if ($socket = @stream_socket_client('tcp://' . $address, $errno, $error, 0.1)) { fclose($socket); break; } usleep(100000); }
+        baselineWaitHttp($server, $env);
         $client = curl_init();
         curl_setopt_array($client, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_COOKIEFILE => '', CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 15]);
         $http = static function (string $route, ?array $data = null) use ($client, $address): array {

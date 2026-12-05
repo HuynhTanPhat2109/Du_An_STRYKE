@@ -28,7 +28,9 @@ foreach (App\Services\DichVuService::TYPES as $label) {
 }
 $check(str_contains($html,'&lt;script&gt;attack()&lt;/script&gt;') && !str_contains($html,'<script>attack()'),'service names escaped');
 $check(!preg_match('/so_luong_ton|reserved|777|888|data-service-id|name="quantity"/',$html),'no inventory or purchase controls');
-$check(str_contains($html,'đ/giờ') && str_contains($html,'Bottle'),'real units and hourly price label');
+$check($xpath->query($panel.'//td[contains(normalize-space(), "50.000 ₫")]')->length > 0
+    && $xpath->query($panel.'//td[contains(normalize-space(), "/ Bottle")]')->length > 0,
+    'court prices show VND and services show the configured unit');
 $check($xpath->query('//section[@data-facility-panel="info"]')->length===1 && str_contains($html,'Existing facility information.'),'information tab retained');
 $check($xpath->query('//section[@data-facility-panel="images"]')->length===1 && $xpath->query('//section[@data-facility-panel="rules"]')->length===1 && $xpath->query('//section[@data-facility-panel="reviews"]')->length===1,'other tabs retained');
 $check(str_contains($html,'route=%2Fcourts%2Fschedule&amp;id=1'),'booking link retained for correct facility');

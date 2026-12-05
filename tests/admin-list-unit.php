@@ -192,20 +192,27 @@ try {
                 parse_str(parse_url(html_entity_decode($previous[1]), PHP_URL_QUERY), $previousQuery);
                 checkList($previousQuery['page'] === '1' && $previousQuery['per_page'] === '10', "$slug previous page URL");
                 $id = $data['items'][0][$key];
-                foreach (['show', 'edit', $slug === 'bang-gia' ? 'show' : 'delete'] as $action) {
-                    $document = new DOMDocument();
-                    $document->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+                $document = new DOMDocument();
+                $document->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+                $actions = $slug === 'bo-mon' ? ['edit' => 'edit', 'delete' => 'delete']
+                    : ($slug === 'bang-gia' ? ['view' => 'show', 'edit' => 'edit', 'stop' => 'show']
+                        : ['view' => 'show', 'edit' => 'edit', 'delete' => 'delete']);
+                foreach ($actions as $kind => $action) {
                     $found = false;
                     foreach ($document->getElementsByTagName('a') as $link) {
+                        if (!in_array('list-action--' . $kind, explode(' ', $link->getAttribute('class')), true)) continue;
                         parse_str(parse_url($link->getAttribute('href'), PHP_URL_QUERY) ?? '', $actionQuery);
                         if (($actionQuery['route'] ?? '') !== '/admin/' . $slug . '/' . $action || ($actionQuery['id'] ?? '') !== (string) $id) continue;
                         parse_str(parse_url($actionQuery['return_to'] ?? '', PHP_URL_QUERY) ?? '', $returnQuery);
-                        $found = ($returnQuery['route'] ?? '') === '/admin/' . $slug && ($returnQuery['page'] ?? '') === '2';
+                        $found = ($returnQuery['route'] ?? '') === '/admin/' . $slug
+                            && ($returnQuery['page'] ?? '') === '2'
+                            && ($kind !== 'stop' || ($actionQuery['confirm'] ?? '') === '1');
                         if ($found) break;
                     }
-                    checkList($found, "$slug action keeps database ID and list page");
+                    checkList($found, "$slug $kind action keeps database ID and list page");
                 }
-                checkList(str_contains($html, 'list-action--view') && str_contains($html, 'list-action--edit') && str_contains($html, '<svg viewBox="0 0 24 24"'), "$slug SVG actions");
+                checkList(str_contains($html, 'list-action--view') === isset($actions['view'])
+                    && str_contains($html, 'list-action--edit') && str_contains($html, '<svg viewBox="0 0 24 24"'), "$slug SVG actions for supported routes");
             }
             $adminListPreviews[$slug][$case] = $html;
         }
