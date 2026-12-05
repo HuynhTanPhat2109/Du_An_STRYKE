@@ -196,7 +196,7 @@ $roleRoot = match ($scope['role'] ?? '') {
         <nav class="catalog-pagination" aria-label="Phân trang hóa đơn" style="margin-top: 24px; display: flex; justify-content: center; gap: 8px;">
             <?php for ($p = 1; $p <= $pages; $p++): ?>
                 <?php
-                $pageParams = array_merge($_GET, ['page' => $p, 'route' => '/admin/invoices']);
+                $pageParams = ['route' => '/admin/invoices', 'page' => $p, 'per_page' => $per_page] + $filters;
                 $pageUrl = base_path() . '/index.php?' . http_build_query($pageParams);
                 ?>
                 <a class="btn <?= $p === $page ? 'btn--primary' : 'btn--outline' ?>" href="<?= e($pageUrl) ?>" style="padding: 6px 12px;">

@@ -26,6 +26,7 @@ $add('mysql', ['schema-baseline.php'], ['database'], ['--run']);
 $add('mysql', ['legacy-baseline.php'], ['database', 'legacy'], ['--run']);
 $add('app', ['auth-integration.php'], ['integration', 'authorization'], ['--run']);
 $add('app', ['catalog-integration.php', 'system-baseline.php'], ['integration'], ['--run']);
+$add('app', ['invoice-pagination.php'], ['integration'], ['--run']);
 $add('mysql', ['company-create-integration.php', 'high-bug-fixes-integration.php'], ['integration'], ['--run']);
 $add('mysql', ['facility-migration-integration.php'], ['integration', 'legacy'], ['--run']);
 $add('mysql', ['booking-integration.php', 'booking-expiry-integration.php', 'receipt-integration.php',
