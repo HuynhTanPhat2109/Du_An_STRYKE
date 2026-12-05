@@ -46,6 +46,7 @@ $initial = mb_strtoupper(mb_substr($displayName, 0, 1, 'UTF-8'), 'UTF-8');
                 <!-- BỘ LỌC TÌM KIẾM HÓA ĐƠN -->
                 <form method="get" action="<?= e(base_path() . '/index.php') ?>" style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #edf0ee;">
                     <input type="hidden" name="route" value="/invoices">
+                    <input type="hidden" name="per_page" value="<?= e($per_page) ?>">
 
                     <div style="flex: 1 1 200px;">
                         <input class="form-control" type="search" name="q" placeholder="Số hóa đơn / Mã đơn đặt..." value="<?= e($filters['q']) ?>" style="font-size: 0.9rem;">
@@ -123,7 +124,7 @@ $initial = mb_strtoupper(mb_substr($displayName, 0, 1, 'UTF-8'), 'UTF-8');
                     <nav aria-label="Phân trang hóa đơn" style="margin-top: 20px; display: flex; justify-content: center; gap: 8px;">
                         <?php for ($p = 1; $p <= $pages; $p++): ?>
                             <?php
-                            $pageParams = array_merge($_GET, ['page' => $p, 'route' => '/invoices']);
+                            $pageParams = ['route' => '/invoices', 'page' => $p, 'per_page' => $per_page] + $filters;
                             $pageUrl = base_path() . '/index.php?' . http_build_query($pageParams);
                             ?>
                             <a class="btn <?= $p === $page ? 'btn--primary' : 'btn--outline' ?> btn--small" href="<?= e($pageUrl) ?>" style="padding: 6px 12px;">

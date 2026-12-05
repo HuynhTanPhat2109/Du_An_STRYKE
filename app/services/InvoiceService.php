@@ -227,19 +227,7 @@ final class InvoiceService
      */
     public function validateFilters(array $query, array $scope): array
     {
-        $filters = [];
-
-        // 1. Phân trang
-        $perPage = (int) ($query['per_page'] ?? 10);
-        if (!in_array($perPage, [10, 20, 50], true)) {
-            $perPage = 10;
-        }
-        $page = (int) ($query['page'] ?? 1);
-        if ($page < 1) {
-            $page = 1;
-        }
-        $filters['per_page'] = $perPage;
-        $filters['page'] = $page;
+        $filters = $this->paginationFilters($query, [10, 20, 50]);
 
         // 2. Tìm kiếm từ khóa
         $filters['q'] = trim((string) ($query['q'] ?? ''));
@@ -290,14 +278,34 @@ final class InvoiceService
      */
     public function listCustomerInvoices(int $customerId, array $query): array
     {
-        $filters = [
-            'per_page' => in_array((int)($query['per_page'] ?? 10), [10, 20], true) ? (int)$query['per_page'] : 10,
-            'page' => max(1, (int)($query['page'] ?? 1)),
+        $filters = $this->paginationFilters($query, [10, 20]) + [
             'q' => trim((string)($query['q'] ?? '')),
             'date_from' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($query['date_from'] ?? '')) ? $query['date_from'] : '',
             'date_to' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($query['date_to'] ?? '')) ? $query['date_to'] : '',
         ];
 
         return $this->model->customerInvoices($customerId, $filters);
+    }
+
+    private function paginationFilters(array $query, array $allowedPageSizes): array
+    {
+        $page = $this->positiveInteger($query['page'] ?? null);
+        $perPage = $this->positiveInteger($query['per_page'] ?? null);
+
+        return [
+            'page' => $page ?? 1,
+            'per_page' => in_array($perPage, $allowedPageSizes, true) ? $perPage : 10,
+        ];
+    }
+
+    private function positiveInteger(mixed $value): ?int
+    {
+        if (!is_int($value) && !is_string($value)) {
+            return null;
+        }
+
+        $number = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return $number === false ? null : $number;
     }
 }
