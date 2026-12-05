@@ -24,9 +24,6 @@ foreach ($definitions as $definition) {
 $pdo->exec('CREATE UNIQUE INDEX fixture_payment_booking ON thanh_toan(ma_dat_san);
     CREATE UNIQUE INDEX fixture_payment_txn ON thanh_toan(ma_giao_dich);
     CREATE UNIQUE INDEX fixture_invoice_booking ON hoa_don(ma_dat_san);');
-// Mirror existing invoice migration fields in RAM; never migrate the application database.
-$pdo->exec('ALTER TABLE hoa_don ADD COLUMN so_hoa_don TEXT;
-    ALTER TABLE hoa_don ADD COLUMN ma_thanh_toan INTEGER;');
 function dashboardInsert(PDO $pdo, string $table, array $row): void
 {
     $stmt = $pdo->prepare('INSERT INTO ' . $table . ' (' . implode(',', array_keys($row)) . ') VALUES (' . implode(',', array_fill(0, count($row), '?')) . ')');

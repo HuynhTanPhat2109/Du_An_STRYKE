@@ -3,6 +3,8 @@
 if (PHP_SAPI !== 'cli' || !in_array($argv[1] ?? '', ['--run', '--worker'], true)) exit("php tests/employee-account-integration.php --run [--browser]\n");
 require dirname(__DIR__) . '/vendor/autoload.php';
 Dotenv\Dotenv::createImmutable(dirname(__DIR__))->load();
+require_once __DIR__ . '/support/baseline.php';
+baselineConnection(false);
 $config = require dirname(__DIR__) . '/config/database.php';
 if (!in_array($config['host'], ['localhost','127.0.0.1','::1'], true)) throw new RuntimeException('Local database required');
 $connect = static function(?string $name = null) use ($config): PDO {
@@ -205,11 +207,9 @@ try {
     [$status]=$http('/staff'); $check($status===200,'newly provisioned employee can access staff dashboard');
     if (in_array('--browser',$argv,true)) {
         file_put_contents($directory.'/browser-fixture.json',json_encode(['url'=>'http://'.$address,'target'=>$browserTarget,'existing'=>$httpTarget,'outside'=>$outside]));
-        $browser=proc_open(['node','tests/employee-account-browser.cjs',$directory],
-            [0=>['pipe','r'],1=>['file',$directory.'/browser.log','w'],2=>['file',$directory.'/browser.log','a']],$pipes,$root,$env,['bypass_shell'=>true]);
-        if (!is_resource($browser)) throw new RuntimeException('Cannot start browser'); fclose($pipes[0]);
-        $exit=proc_close($browser); echo file_get_contents($directory.'/browser.log');
-        $check($exit===0,'Chrome desktop/mobile actual form flow');
+        baselineBrowserChild(['tests/employee-account-browser.cjs', $directory], $directory.'/browser.log',
+            '/^PASS: \d+ actual Chrome desktop\/mobile form checks\.$/m', $env);
+        $check(true,'Chrome desktop/mobile actual form flow');
     }
     $check(!preg_match('/PHP (Warning|Fatal error|Parse error)/',file_get_contents($directory.'/server.log')),'no PHP runtime errors');
     echo "PASS: $checks MySQL/HTTP/concurrency checks; disposable database only. Artifacts: $directory\n";

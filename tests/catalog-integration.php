@@ -6,8 +6,10 @@ if (PHP_SAPI !== 'cli' || !in_array('--run', $argv, true)) {
 }
 require dirname(__DIR__) . '/vendor/autoload.php';
 Dotenv\Dotenv::createImmutable(dirname(__DIR__))->load();
+require_once __DIR__ . '/support/baseline.php';
+baselineConnection(false);
 $config = require dirname(__DIR__) . '/config/database.php';
-$base = rtrim(getenv('CATALOG_TEST_URL') ?: 'http://localhost/BaiTapNhomPHP/public', '/');
+$base = baselineHttpUrl();
 if (!in_array(strtolower($config['host']), ['localhost', '127.0.0.1', '::1'], true)
     || !in_array(strtolower(parse_url($base, PHP_URL_HOST) ?: ''), ['localhost', '127.0.0.1', '::1'], true)) {
     fwrite(STDERR, "Tests require local database and HTTP hosts.\n");
@@ -160,7 +162,8 @@ try {
     }
     $token = catalogLogin($admin, $adminUsername, $adminPassword);
     $landing = catalogRequest($admin, '/admin');
-    checkCatalog($landing['status'] === 200 && strpos($landing['body'], 'Quản lý bộ môn') !== false, 'Admin management links');
+    checkCatalog($landing['status'] === 200 && str_contains($landing['body'], 'route=%2Fadmin%2Fbo-mon')
+        && str_contains($landing['body'], 'route=%2Fadmin%2Floai-san'), 'Admin management links');
     foreach (['bo-mon', 'loai-san'] as $module) {
         checkCatalog(catalogRequest($admin, '/admin/' . $module)['status'] === 200, 'list renders');
         foreach (['store', 'update', 'delete'] as $action) {

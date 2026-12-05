@@ -3,11 +3,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const base = process.env.UI_BASE_URL || 'http://localhost/BaiTapNhomPHP/public';
+const { baselineBrowserUrl } = require('./support/browser.cjs');
 const output = path.resolve('storage/temp/ui-review');
 fs.mkdirSync(output, { recursive: true });
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const base = await baselineBrowserUrl();
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BINARY || undefined });
   try {
     const page = await browser.newPage();
     const errors = [];

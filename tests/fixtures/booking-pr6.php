@@ -29,13 +29,13 @@ final class Pr6ReadPDO extends PDO
     }
     public function exec(string $statement): int|false
     {
-        if (defined('STRYKE_BOOKING_ACTIONS_FIXTURE') && str_starts_with($statement, 'SET TRANSACTION ISOLATION')) return 0;
+        if (defined('STRYKE_PR6_CONTRACT') && $statement === 'SET TRANSACTION ISOLATION LEVEL READ COMMITTED') return 0;
         return parent::exec($statement);
     }
 }
 $pdo = new Pr6ReadPDO();
 $pdo->sqliteCreateFunction('NOW', static fn() => date('Y-m-d H:i:s'));
-$schema = file_get_contents($root . '/database/quanly_chuoi_san_the_thao.sql') . "\n" . file_get_contents($root . '/database/migrations/20261101_tai_khoan_ngan_hang_co_so.sql');
+$schema = file_get_contents($root . '/database/quanly_chuoi_san_the_thao.sql');
 preg_match_all('/CREATE TABLE (?:IF NOT EXISTS )?(\w+) \((.*?)\) ENGINE=InnoDB/s', $schema, $definitions, PREG_SET_ORDER);
 foreach ($definitions as $definition) {
     preg_match_all('/^    (\w+) (INT|VARCHAR|CHAR|DECIMAL|TEXT|DATETIME|TIME|DATE|ENUM|TINYINT)\b([^\r\n]*)/m', $definition[2], $columns, PREG_SET_ORDER);
@@ -57,18 +57,22 @@ $insert('san', ['ma_san' => 1, 'ma_co_so' => 1, 'ma_loai_san' => 1, 'ten_san' =>
 $insert('dich_vu', ['ma_dich_vu' => 1, 'ma_co_so' => 1, 'ten_dich_vu' => 'Tên catalog hiện tại', 'don_vi_tinh' => 'chai', 'don_gia' => '15000.00', 'so_luong_ton' => 200, 'loai_dich_vu' => 'DO_UONG']);
 $states = [1 => 'CHO_THANH_TOAN', 2 => 'DA_HUY', 3 => 'HET_HAN', 4 => 'DA_XAC_NHAN', 5 => 'CHO_THANH_TOAN', 6 => 'DA_HUY', 7 => 'CHO_THANH_TOAN', 8 => 'CHO_XAC_NHAN', 9 => 'DA_HUY'];
 foreach ($states as $id => $state) {
+    // The write-contract cases use independent bookings. Same time on one court
+    // would exercise overlap rejection instead of the payment scenario asserted.
+    $courtId = defined('STRYKE_PR6_INDEPENDENT_BOOKINGS') && $id > 1 ? 100 + $id : 1;
+    if ($courtId > 1) {
+        $insert('san', ['ma_san' => $courtId, 'ma_co_so' => $id === 7 ? 3 : ($id === 6 ? 2 : 1),
+            'ma_loai_san' => 1, 'ten_san' => 'Sân PR6 ' . $courtId]);
+    }
     $insert('dat_san', ['ma_dat_san' => $id, 'ma_co_so' => $id === 7 ? 3 : ($id === 6 ? 2 : ($id === 9 ? 999 : 1)), 'ma_khach_hang' => 10,
         'trang_thai_dat_san' => $state, 'ngay_tao' => date('Y-m-d H:i:s'), 'bat_dau_giu_san_luc' => date('Y-m-d H:i:s'),
         'het_han_giu_san_luc' => date('Y-m-d H:i:s', time() + ($state === 'HET_HAN' ? -60 : 360)), 'tong_tien_san' => '40000.00', 'tong_tien_dich_vu' => in_array($id, [1, 4], true) ? '20000.00' : '0.00', 'tong_tien_tam_tinh' => in_array($id, [1, 4], true) ? '60000.00' : '40000.00']);
-    $insert('chi_tiet_dat_san', ['ma_chi_tiet' => $id, 'ma_dat_san' => $id, 'ma_san' => 1, 'ten_san_snapshot' => 'Sân snapshot PR6', 'ngay_choi' => date('Y-m-d', time() + 86400), 'gio_bat_dau' => '10:00:00', 'gio_ket_thuc' => '10:30:00', 'don_gia' => '80000.00', 'thanh_tien' => '40000.00']);
+    $insert('chi_tiet_dat_san', ['ma_chi_tiet' => $id, 'ma_dat_san' => $id, 'ma_san' => $courtId, 'ten_san_snapshot' => 'Sân snapshot PR6', 'ngay_choi' => date('Y-m-d', time() + 86400), 'gio_bat_dau' => '10:00:00', 'gio_ket_thuc' => '10:30:00', 'don_gia' => '80000.00', 'thanh_tien' => '40000.00']);
     if ($id !== 5) $insert('thanh_toan', ['ma_thanh_toan' => $id, 'ma_dat_san' => $id, 'ma_tham_chieu' => 'PR6-' . $id, 'so_tien' => in_array($id, [1, 4], true) ? '60000.00' : '40000.00',
         'trang_thai' => $id === 4 ? 'THANH_CONG' : ($id === 3 ? 'HET_HAN' : 'CHO_THANH_TOAN'), 'phuong_thuc' => 'CHUYEN_KHOAN', 'ngay_tao' => date('Y-m-d H:i:s'), 'so_tien_thuc_nhan' => $id === 4 ? '60000.00' : null]);
 }
 foreach ([1, 4] as $id) $insert('chi_tiet_dich_vu_dat', ['ma_chi_tiet_dv' => $id, 'ma_dat_san' => $id, 'ma_dich_vu' => 1, 'ten_dich_vu_snapshot' => 'Nước snapshot PR6', 'don_vi_tinh_snapshot' => 'chai', 'so_luong' => 2, 'don_gia' => '10000.00', 'thanh_tien' => '20000.00']);
 if ($pr6Unit || defined('STRYKE_BOOKING_ACTIONS_FIXTURE')) {
-    // Mirror 20261102_hoa_don_fields.sql in this RAM-only fixture; never apply its data backfill.
-    $pdo->exec('ALTER TABLE hoa_don ADD COLUMN so_hoa_don TEXT');
-    $pdo->exec('ALTER TABLE hoa_don ADD COLUMN ma_thanh_toan INTEGER');
     return; // The contract test may write only this RAM PDO, never Core\Database.
 }
 if (($_GET['missing_bank'] ?? '') === '1') $pdo->exec('DROP TABLE tai_khoan_ngan_hang_co_so'); // RAM only; reproduce local missing migration.

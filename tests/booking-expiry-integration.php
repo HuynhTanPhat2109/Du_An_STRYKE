@@ -3,6 +3,8 @@
 if (PHP_SAPI !== 'cli' || !in_array($argv[1] ?? '', ['--run','--worker'], true)) exit("php tests/booking-expiry-integration.php --run\n");
 require dirname(__DIR__).'/vendor/autoload.php';
 Dotenv\Dotenv::createImmutable(dirname(__DIR__))->load();
+require_once __DIR__ . '/support/baseline.php';
+baselineConnection(false);
 $config = require dirname(__DIR__).'/config/database.php';
 if (!in_array($config['host'], ['localhost','127.0.0.1','::1'], true)) throw new RuntimeException('Local test server required');
 date_default_timezone_set('Asia/Ho_Chi_Minh');
@@ -31,7 +33,7 @@ if ($argv[1] === '--worker') {
 }
 function expiryCheck(bool $ok, string $label): void {global $checks;if(!$ok)throw new RuntimeException('FAIL: '.$label);$checks++;echo "PASS: $label\n";}
 function expiryInsert(string $table, array $row): int {global $p;$p->prepare('INSERT INTO '.$table.' ('.implode(',',array_keys($row)).') VALUES ('.implode(',',array_fill(0,count($row),'?')).')')->execute(array_values($row));return (int)$p->lastInsertId();}
-function expiryWorker(string $mode, int $id = 0): array {global $db;$proc=proc_open([PHP_BINARY,__FILE__,'--worker',$db,$mode,(string)$id],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,dirname(__DIR__));if(!is_resource($proc))throw new RuntimeException('Worker failed');fclose($pipes[0]);return [$proc,$pipes];}
+function expiryWorker(string $mode, int $id = 0): array {global $db;$proc=proc_open([PHP_BINARY,'-d','variables_order=EGPCS',__FILE__,'--worker',$db,$mode,(string)$id],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,dirname(__DIR__));if(!is_resource($proc))throw new RuntimeException('Worker failed');fclose($pipes[0]);return [$proc,$pipes];}
 function expiryJoin(array $job): array {[$proc,$pipes]=$job;$out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);if(proc_close($proc)!==0)throw new RuntimeException($err);return json_decode($out,true,512,JSON_THROW_ON_ERROR);}
 $checks=0; $admin=expiryConnection(); $db='stryke_expiry_test_'.bin2hex(random_bytes(5));
 $admin->exec("CREATE DATABASE `$db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");

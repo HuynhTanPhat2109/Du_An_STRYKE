@@ -20,8 +20,10 @@ $pdo->prepare("UPDATE dat_san SET trang_thai_dat_san='DA_XAC_NHAN' WHERE ma_dat_
 $courts->save($court, $s);
 $r = facilityRequest($publicClient, '/courts/schedule', null, ['id'=>(string)$f, 'date'=>$tomorrow, 'court'=>(string)$s, 'start'=>'08:00', 'end'=>'08:30']);
 checkFacility($r['status'] === 422, 'real booking blocks selection');
+$beforePreview = $pdo->query('SELECT COUNT(*) FROM dat_san')->fetchColumn();
 $r = facilityRequest($publicClient, '/courts/schedule', null, ['id'=>(string)$f, 'date'=>$tomorrow, 'court'=>(string)$s, 'start'=>'10:00', 'end'=>'11:00']);
-checkFacility($r['status'] === 200 && str_contains($r['body'], 'Chưa giữ sân'), 'adjacent free range only previews');
+checkFacility($r['status'] === 200 && str_contains($r['body'], 'id="booking-next"')
+    && $pdo->query('SELECT COUNT(*) FROM dat_san')->fetchColumn() === $beforePreview, 'adjacent free range previews without creating a hold');
 $previewResponse = facilityRequest($publicClient, '/courts/schedule', null, ['id'=>(string)$f, 'date'=>$tomorrow, 'court'=>(string)$s, 'start'=>'10:00', 'end'=>'11:00', 'preview'=>'1']);
 $previewData = json_decode($previewResponse['body'], true, 512, JSON_THROW_ON_ERROR);
 checkFacility($previewResponse['status'] === 200 && $previewData['selection']['start'] === '10:00', 'grid preview validates on backend');

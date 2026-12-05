@@ -2,6 +2,7 @@
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Real services/SQL on RAM only. The adapter below is test-only, not a bank simulator in production.
 define('STRYKE_PR6_CONTRACT', true);
+define('STRYKE_PR6_INDEPENDENT_BOOKINGS', true);
 require __DIR__ . '/fixtures/booking-pr6.php';
 
 use App\Services\{BankTransactionSource, BookingManagementService, PaymentVerificationService, ValidationException};
@@ -111,10 +112,12 @@ try {
     // Interleaved stale reads, NOT two MySQL transactions. A wins while B retrieves bank proof.
     $reset(); $source->duringLookup = static fn() => $manager->confirmBookingAndPayment(1, 'RAM-VERIFIED-1', '60000', date('Y-m-d H:i:s'), null, $admin);
     try { $manager->confirmSyncedBookingAndPayment(1, $admin); throw new RuntimeException('Stale second confirmation accepted'); }
-    catch (ValidationException $e) { $check((int) $snapshot()['dich_vu'][0]['so_luong_ton'] === 198 && count($snapshot()['hoa_don']) === 1, 'stale second confirmation rejected after first commits'); }
+    catch (HttpException $e) { $check($e->status === 409 && (int) $snapshot()['dich_vu'][0]['so_luong_ton'] === 198
+        && count($snapshot()['hoa_don']) === 1 && !$pdo->inTransaction(), 'stale second confirmation rejected after first commits'); }
     $reset(); $source->duringLookup = static fn() => $pdo->exec("UPDATE dat_san SET trang_thai_dat_san='DA_HUY' WHERE ma_dat_san=1");
     try { $manager->confirmSyncedBookingAndPayment(1, $admin); throw new RuntimeException('Cancelled while fetching bank proof'); }
-    catch (ValidationException $e) { $check($snapshot()['dat_san'][0]['trang_thai_dat_san'] === 'DA_HUY' && (int) $snapshot()['dich_vu'][0]['so_luong_ton'] === 200, 'cancel during provider lookup is rechecked under locks'); }
+    catch (HttpException $e) { $check($e->status === 409 && $snapshot()['dat_san'][0]['trang_thai_dat_san'] === 'DA_HUY'
+        && (int) $snapshot()['dich_vu'][0]['so_luong_ton'] === 200 && !$pdo->inTransaction(), 'cancel during provider lookup is rechecked under locks'); }
     $reset(); $pdo->exec("CREATE TRIGGER expire_before_confirmation AFTER UPDATE ON thanh_toan WHEN NEW.trang_thai='THANH_CONG' BEGIN UPDATE dat_san SET het_han_giu_san_luc='2000-01-01 00:00:00' WHERE ma_dat_san=NEW.ma_dat_san; END");
     $reject(fn() => $manager->confirmSyncedBookingAndPayment(1, $admin), 'deadline crossing after stock deduction');
     $pdo->exec('DROP TRIGGER expire_before_confirmation');

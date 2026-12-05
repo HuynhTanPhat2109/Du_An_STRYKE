@@ -1,6 +1,16 @@
 <?php
 require dirname(__DIR__) . '/vendor/autoload.php';
 $_SERVER['SCRIPT_NAME'] = '/index.php';
+$accounts = new class extends App\Models\TaiKhoan {
+    public function __construct() {}
+    public function identity(int $id): ?array
+    {
+        return ['ma_tai_khoan' => 1, 'ten_dang_nhap' => 'court.fixture', 'ten_vai_tro' => 'KHACH_HANG',
+            'trang_thai' => 'HOAT_DONG', 'ma_khach_hang' => 1, 'trang_thai_khach' => 'HOAT_DONG'];
+    }
+};
+$app = new Core\Application();
+(new ReflectionProperty(Core\Application::class, 'auth'))->setValue($app, new App\Services\AuthService($accounts));
 $facility = ['ma_co_so'=>1,'ten_co_so'=>'<Test facility>','ten_cong_ty'=>'Test company','dia_chi'=>'Test address','ten_phuong_xa'=>null,'ten_tinh'=>null,'gio_mo_cua'=>'05:00:00','gio_dong_cua'=>'23:00:00','so_dien_thoai'=>null,'email'=>null,'mo_ta'=>null,'anh_dai_dien'=>null,'logo_clb'=>null];
 foreach ([false, true] as $signedIn) {
     $_SESSION = $signedIn ? ['account_id'=>1,'authenticated_at'=>time(),'last_active_at'=>time()] : [];

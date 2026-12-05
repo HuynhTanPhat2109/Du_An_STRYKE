@@ -13,7 +13,7 @@ use App\Services\InvoiceService;
 use App\Services\ValidationException;
 use Core\HttpException;
 
-require_once __DIR__ . '/booking-management-unit.php';
+require_once __DIR__ . '/fixtures/booking-admin-memory.php';
 
 $invoiceChecks = 0;
 function assertInvoice(bool $condition, string $message): void
@@ -77,8 +77,8 @@ try {
         $facilityMgr
     );
     assertInvoice(false, 'Double confirmation must fail');
-} catch (ValidationException $e) {
-    assertInvoice(isset($e->errors['booking']), 'Double confirmation triggers validation exception');
+} catch (HttpException $e) {
+    assertInvoice($e->status === 409, 'Double confirmation triggers HTTP conflict');
     assertInvoice(count($db->invoices) === 1, 'No new invoice created on repeat confirmation');
 }
 
@@ -125,8 +125,8 @@ try {
         $facilityMgr
     );
     assertInvoice(false, 'Expired booking confirmation must fail');
-} catch (ValidationException $e) {
-    assertInvoice(isset($e->errors['booking']), 'Expired booking triggers error');
+} catch (HttpException $e) {
+    assertInvoice($e->status === 409, 'Expired booking triggers error');
     assertInvoice(count($dbExpired->invoices) === 0, 'Zero invoices created for expired booking');
 }
 
@@ -163,8 +163,8 @@ $svcCancelled = new BookingManagementService($dbCancelled);
 try {
     $svcCancelled->confirmBookingAndPayment(3, 'FT_CANCELLED', '100000.00', null, null, $facilityMgr);
     assertInvoice(false, 'Cancelled booking must fail');
-} catch (ValidationException $e) {
-    assertInvoice(isset($e->errors['booking']), 'Cancelled booking triggers error');
+} catch (HttpException $e) {
+    assertInvoice($e->status === 409, 'Cancelled booking triggers error');
     assertInvoice(count($dbCancelled->invoices) === 0, 'Zero invoices created for cancelled booking');
 }
 
@@ -207,8 +207,8 @@ assertInvoice(count($dbConcurrent->invoices) === 1, 'Request A created invoice')
 try {
     $svcConcurrent->confirmBookingAndPayment(1, 'FT_CONC_B', '220000.00', null, null, $facilityMgr);
     assertInvoice(false, 'Request B on same booking must fail');
-} catch (ValidationException $e) {
-    assertInvoice(isset($e->errors['booking']), 'Request B rejected because booking already confirmed');
+} catch (HttpException $e) {
+    assertInvoice($e->status === 409, 'Request B rejected because booking already confirmed');
     assertInvoice(count($dbConcurrent->invoices) === 1, 'Database strictly retains only 1 invoice');
 }
 

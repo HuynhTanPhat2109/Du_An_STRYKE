@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {spawn, execFileSync} = require('node:child_process');
 const assert = require('node:assert/strict');
+const { baselineBrowserUrl } = require('./support/browser.cjs');
 const config = JSON.parse(process.argv[2]);
 assert.equal(config.port, 18989);
 assert.match(config.db, /^stryke_booking_test_[a-f0-9]{10}$/);
@@ -11,7 +12,7 @@ const base = `http://127.0.0.1:${config.port}/index.php`;
 const route = (name, params={}) => base+'?'+new URLSearchParams({route:name,...params});
 const delay = ms => new Promise(resolve=>setTimeout(resolve,ms));
 const profile = path.resolve('storage/temp/booking-chrome-'+Date.now());
-const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe',[
+const chrome = spawn(process.env.CHROME_BINARY || 'C:/Program Files/Google/Chrome/Application/chrome.exe',[
     '--headless','--disable-gpu','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile
 ],{stdio:'ignore',windowsHide:true});
 let socket, sequence=0, checks=0;
@@ -50,6 +51,7 @@ async function tab() {
     };
 }
 (async()=>{
+    await baselineBrowserUrl('http://127.0.0.1:' + config.port);
     try {
         await until(()=>fs.existsSync(path.join(profile,'DevToolsActivePort')),'Chrome startup');
         const [port,endpoint]=fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').trim().split('\n');

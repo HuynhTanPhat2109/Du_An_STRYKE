@@ -3,6 +3,8 @@ if (PHP_SAPI !== 'cli' || !in_array('--run', $argv, true)) exit("Usage: php test
 require dirname(__DIR__) . '/vendor/autoload.php';
 $root = dirname(__DIR__);
 Dotenv\Dotenv::createImmutable($root)->load();
+require_once __DIR__ . '/support/baseline.php';
+baselineConnection(false);
 $c = require $root . '/config/database.php';
 if (!in_array($c['host'], ['localhost', '127.0.0.1', '::1'], true)) {
     throw new RuntimeException('Only an isolated local test database is allowed.');
@@ -31,11 +33,13 @@ try {
     $env['APP_BASE_PATH'] = '/';
     $env['STRYKE_TEST_DB'] = $db;
     $env['STRYKE_TEST_URL'] = 'http://127.0.0.1:18987';
+    $env['STRYKE_BASELINE_URL'] = $env['STRYKE_TEST_URL'];
+    $env['STRYKE_BASELINE_HTTP_KEY'] = bin2hex(random_bytes(16));
     // Separate rate-limit bucket from manual localhost logins and previous tests.
     $env['STRYKE_TEST_CLIENT_IP'] = '127.0.0.' . random_int(2, 254);
-    $server = proc_open([PHP_BINARY, '-d', 'variables_order=EGPCS', '-d', 'session.save_path=' . $root . '/storage/temp', '-S', '127.0.0.1:18987', '-t', 'public'],
+    $server = proc_open([PHP_BINARY, '-d', 'variables_order=EGPCS', '-d', 'session.save_path=' . $root . '/storage/temp', '-S', '127.0.0.1:18987', '-t', 'public', 'tests/support/http.php'],
         [0 => ['pipe','r'],1 => ['file', $root.'/storage/temp/facility-server.log','a'],2 => ['file', $root.'/storage/temp/facility-server.log','a']], $pipes, $root, $env);
-    usleep(700000);
+    baselineWaitHttp($server, $env);
     $env['DB_NAME'] = $c['dbname'];
     $test = proc_open([PHP_BINARY, '-d', 'variables_order=EGPCS', 'tests/facility-integration.php', '--run'], [0=>['pipe','r'],1=>STDOUT,2=>STDERR], $pipes, $root, $env);
     $status = proc_close($test);
