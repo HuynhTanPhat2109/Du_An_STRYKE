@@ -299,10 +299,11 @@ try {
     $fixtures['tai_khoan'][] = $account;
     fixtureInsert('khach_hang', ['ma_tai_khoan' => $account, 'ho_ten' => $tag, 'so_dien_thoai' => '0901234567']);
     fixtureInsert('nhan_vien', ['ma_tai_khoan' => $account, 'ma_cong_ty' => $company, 'ma_co_so' => $facility, 'ho_ten' => $tag]);
-    $otherToken = catalogLogin($other, $fixtureUser, $fixturePassword);
     foreach (['KHACH_HANG', 'NHAN_VIEN', 'QUAN_LY_CO_SO', 'QUAN_LY_CONG_TY'] as $roleCode) {
         $role = (new App\Models\VaiTro($pdo))->idByCode($roleCode);
         fixtureUpdate('tai_khoan', $account, ['ma_vai_tro' => $role]);
+        curl_setopt($other, CURLOPT_COOKIELIST, 'ALL');
+        $otherToken = catalogLogin($other, $fixtureUser, $fixturePassword);
         foreach (['bo-mon', 'loai-san'] as $module) {
             foreach (['', '/create', '/show', '/edit', '/delete'] as $suffix) {
                 checkCatalog(catalogRequest($other, '/admin/' . $module . $suffix, null, ['id' => (string) ($module === 'bo-mon' ? $a : $type1)])['status'] === 403, 'deny GET for ' . $roleCode);

@@ -7,13 +7,11 @@ $labels = [
 ];
 ?>
 
-<link rel="stylesheet" href="<?= e(base_path() . '/assets/css/schedule.css') ?>">
-<script src="<?= e(base_path() . '/assets/js/schedule.js') ?>" defer></script>
 <link rel="stylesheet" href="<?= e(base_path() . '/assets/css/booking.css') ?>">
-<link
-    rel="stylesheet"
-    href="<?= e(base_path() . '/assets/css/action-button.css') ?>"
->
+<link rel="stylesheet" href="<?= e(base_path() . '/assets/css/schedule.css') ?>">
+<link rel="stylesheet" href="<?= e(base_path() . '/assets/css/action-button.css') ?>">
+
+<script src="<?= e(base_path() . '/assets/js/schedule.js') ?>" defer></script>
 
 <section
     class="booking-schedule"
@@ -55,8 +53,8 @@ $labels = [
 
                 <span class="second">
                     <svg
-                        width="50px"
-                        height="20px"
+                        width="22px"
+                        height="14px"
                         viewBox="0 0 66 43"
                         xmlns="http://www.w3.org/2000/svg"
                         aria-hidden="true"
@@ -89,7 +87,6 @@ $labels = [
                 </span>
             </a>
         </div>
-
         <form
             method="get"
             action="<?= e(base_path() . '/index.php') ?>"
@@ -155,11 +152,11 @@ $labels = [
                                 ) ?>"
                             >
                                 <span class="timeline-start">
-                                    <?= e(substr($slot['start'], 0, 5)) ?>
+                                    <?= e((int) substr($slot['start'], 0, 2) . substr($slot['start'], 2, 3)) ?>
                                 </span>
                                 <?php if ($slotIndex === count($schedule['slots']) - 1): ?>
                                     <span class="timeline-end-label">
-                                        <?= e(substr($slot['end'], 0, 5)) ?>
+                                        <?= e((int) substr($slot['end'], 0, 2) . substr($slot['end'], 2, 3)) ?>
                                     </span>
                                 <?php endif; ?>
                             </th>
@@ -238,45 +235,34 @@ $labels = [
         <!-- ZOOM -->
         <div class="booking-grid-controls">
             <div class="booking-zoom">
-                <button type="button" data-zoom="-1">−</button>
-                <output id="zoom-level">
-                    Zoom
-                </output>
-                <button type="button" data-zoom="1">+</button>
+                <span>−</span>
+
+                <input
+                    type="range"
+                    id="zoom-slider"
+                    min="100"
+                    max="250"
+                    step="1"
+                    value="100"
+                    aria-label="Thu phóng lịch sân"
+                >
+
+                <span>+</span>
+
             </div>
         </div>
     <?php endif; ?>
 
     <!-- LỰA CHỌN -->
-    <section class="booking-selection">
-
-        <div class="selection-heading">
-            <div>
-                <span class="selection-eyebrow">
-                    LỰA CHỌN CỦA BẠN
-                </span>
-            </div>
-
-            <button
-                type="button"
-                id="clear-selection"
-                class="selection-clear"
-                disabled
-            >
-                Xóa lựa chọn
-            </button>
-        </div>
-
-        <div
-            id="selected-courts"
-            class="selected-courts"
+    <div id="selected-courts" hidden>
+        <p
+            class="selection-empty"
+            id="selection-preview"
+            aria-live="polite"
         >
-            <p class="selection-empty" id="selection-preview" aria-live="polite">
-                Chọn các ô trống trên lịch để bắt đầu.
-            </p>
-        </div>
-
-    </section>
+            Chọn các ô trống trên lịch để bắt đầu.
+        </p>
+    </div>
     
     <form
         id="booking-next"

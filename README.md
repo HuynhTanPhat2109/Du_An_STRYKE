@@ -10,7 +10,7 @@ Nguyễn Đức Duy
 ## Nền MVC và xác thực
 
 Yêu cầu môi trường phát triển: PHP 8.2 (đã kiểm tra với XAMPP 8.2.12),
-PDO MySQL, Composer và Apache. Không dùng framework, không thêm dependency.
+PDO MySQL, Composer và Apache. PHP cần Fileinfo và GD để kiểm tra ảnh upload.
 
 ### Chạy trên XAMPP
 
@@ -31,6 +31,16 @@ PDO MySQL, Composer và Apache. Không dùng framework, không thêm dependency.
 7. `APP_BASE_PATH` là tùy chọn, mặc định lấy thư mục entry point.
    Chỉ đặt khi cần: `/BaiTapNhomPHP/public`, hoặc chuỗi rỗng với virtual host.
    PHP dùng `Asia/Ho_Chi_Minh`, kết nối DB dùng `+07:00`.
+8. Bật `extension=gd` trong `php.ini` mà Apache và PHP CLI đang dùng để xử lý ảnh
+   biên lai, ảnh cơ sở và logo. Khởi động lại Apache sau khi đổi cấu hình.
+   Kiểm tra PHP CLI bằng `php -m`. Giữ `SESSION_COOKIE_SECURE=0` khi dùng localhost HTTP.
+
+Khi triển khai production, trỏ DocumentRoot vào `public/`, chặn đường dẫn
+`/uploads/receipts/` và cấp quyền ghi thư mục `storage/` cho tài khoản PHP.
+Apache dùng các quy tắc `.htaccess` đã có khi `AllowOverride` được bật. Nếu TLS
+kết thúc ở reverse proxy, đặt `SESSION_COOKIE_SECURE=1` trong `.env` của site
+HTTPS. Nếu cần địa chỉ khách thật cho giới hạn đăng nhập, chỉ cấu hình proxy
+đáng tin cậy ở máy chủ web để cung cấp `REMOTE_ADDR`.
 
 ### Kiến trúc
 

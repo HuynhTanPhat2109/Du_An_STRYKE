@@ -12,7 +12,7 @@ baselineSchema($pdo);
 
 $tables = $pdo->query("SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")
     ->fetchAll(PDO::FETCH_KEY_PAIR);
-baselineAssert(count($tables) === 18 && array_unique(array_values($tables)) === ['InnoDB'], 'fresh import creates 18 InnoDB tables');
+baselineAssert(count($tables) === 22 && array_unique(array_values($tables)) === ['InnoDB'], 'expansion creates 22 InnoDB tables with the legacy writer constraints');
 $keys = $pdo->query("SELECT CONCAT(TABLE_NAME, '.', INDEX_NAME), GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX)
     FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() GROUP BY TABLE_NAME, INDEX_NAME")->fetchAll(PDO::FETCH_KEY_PAIR);
 foreach (['dat_san.uq_datsan_khoa_yeu_cau' => 'khoa_yeu_cau', 'dat_san.idx_datsan_trangthai_hethan' => 'trang_thai_dat_san,het_han_giu_san_luc',

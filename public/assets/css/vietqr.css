@@ -84,31 +84,6 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
-.stryke-bank-qr-thumb {
-    position: relative;
-    width: 68px;
-    height: 68px;
-    flex-shrink: 0;
-    border: 1px solid var(--bk-line, #34483a);
-    border-radius: 8px;
-    padding: 4px;
-    background: #ffffff;
-    cursor: pointer;
-    overflow: hidden;
-    transition: transform 0.15s ease;
-}
-
-.stryke-bank-qr-thumb:hover {
-    transform: scale(1.04);
-}
-
-.stryke-bank-qr-thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    display: block;
-}
-
 .stryke-qr-zoom-badge {
     position: absolute;
     bottom: 2px;
@@ -193,22 +168,6 @@
 }
 
 /* 4. HỘP CẢNH BÁO CHUYỂN KHOẢN (WARNING NOTICE) */
-.stryke-alert-notice {
-    background: rgba(245, 158, 11, 0.1);
-    border: 1px solid rgba(245, 158, 11, 0.35);
-    border-radius: 10px;
-    padding: 14px 16px;
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    margin-bottom: 24px;
-}
-
-.stryke-alert-icon {
-    font-size: 18px;
-    line-height: 1.2;
-    flex-shrink: 0;
-}
 
 .stryke-alert-text {
     font-size: 13px;
@@ -284,6 +243,9 @@
     text-align: center;
     cursor: pointer;
     transition: all 0.2s ease;
+    align-items:center;
+    display:flex;
+    justify-content:center;
 }
 
 .stryke-upload-dropzone:hover,
@@ -310,18 +272,17 @@
 }
 
 .stryke-upload-icon-wrap {
-    margin-bottom: 12px;
+    margin-bottom: 10px;
 }
 
 .stryke-upload-text {
     font-size: 14px;
     font-weight: 600;
     color: var(--bk-accent, #c8f36b);
-    margin-bottom: 4px;
 }
 
 .stryke-upload-hint {
-    font-size: 12px;
+    font-size: 8px;
     color: var(--bk-muted, #a8b9a9);
 }
 
@@ -486,7 +447,7 @@
     bottom: 0;
     left: 0;
     right: 0;
-    background: rgba(18, 32, 24, 0.95);
+    background: rgba(240, 238, 238, 0.95);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.35);

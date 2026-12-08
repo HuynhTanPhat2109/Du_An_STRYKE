@@ -53,22 +53,27 @@ try {
         try {$constraintInsert->execute($row);throw new RuntimeException('Incomplete payment accepted by CHECK');}
         catch(PDOException $e){$check(true,'production CHECK rejects missing evidence/actor or wrong amount');}
     }
-    $reset(false); $reject(fn()=>$service->confirmReceiptPayment(1,$admin),'missing receipt');
+    $reset();
+    $reject(fn()=>$service->confirmReceiptPayment(1,$admin),'receipt alone does not identify money');
+    $reject(fn()=>$service->confirmReceiptPayment(1,$admin,null,'BANK-TEST','55000'),'actual amount mismatch');
+    $pdo->exec("UPDATE thanh_toan SET ma_giao_dich='BANK-USED' WHERE ma_dat_san=2");
+    $reject(fn()=>$service->confirmReceiptPayment(1,$admin,null,'BANK-USED','60000'),'bank transaction already assigned to another payment');
+    $reset(false); $reject(fn()=>$service->confirmReceiptPayment(1,$admin,null,'BANK-RECEIPT-1','60000'),'missing receipt');
     $check($model->supportsManualReceipt(),'new schema supports explicit receipt/confirmation metadata');
     $check($receipts->info($model->findByBookingId(1))===null,'orphan disk file is never proof');
     foreach (['QUAN_TRI_TAP_DOAN','QUAN_LY_CONG_TY','QUAN_LY_CO_SO','NHAN_VIEN'] as $role) {
         $reset(); $user=['ten_vai_tro'=>$role]+$identity; $before=$snapshot();
         $check($receipts->authorized(1,$user)['path']===$imagePath,$role.': scoped image access');
         $reserved=(new App\Models\Booking($pdo))->reserved(1,date('Y-m-d H:i:s'));
-        $result=$service->confirmReceiptPayment(1,$user);$after=$snapshot();$payment=$model->findByBookingId(1);
+        $result=$service->confirmReceiptPayment(1,$user,null,'BANK-RECEIPT-1','60000');$after=$snapshot();$payment=$model->findByBookingId(1);
         $check($result['success'] && $payment['trang_thai']==='THANH_CONG' && $after['dat_san'][0]['trang_thai_dat_san']==='DA_XAC_NHAN',$role.': atomic booking/payment');
-        $check($payment['ma_giao_dich']===null && $payment['ngay_thanh_toan']===null,$role.': no fake bank ID/time');
+        $check($payment['ma_giao_dich']==='BANK-RECEIPT-1' && $payment['ngay_thanh_toan']===null,$role.': no fake bank ID/time');
         $check((int)$payment['ma_tai_khoan_xac_nhan']===1 && !empty($payment['xac_nhan_thu_cong_luc']),$role.': confirmation actor/time persisted separately');
         $check((float)$payment['so_tien_thuc_nhan']===60000.0,$role.': amount recorded as human full-receipt attestation');
         $check((int)$after['dich_vu'][0]['so_luong_ton']===198 && count($after['hoa_don'])===1,$role.': one stock deduction and invoice');
         $check($reserved===2 && (new App\Models\Booking($pdo))->reserved(1,date('Y-m-d H:i:s'))===0,$role.': virtual hold removed by same confirmation commit');
         $check($after['chi_tiet_dich_vu_dat']===$before['chi_tiet_dich_vu_dat'] && $after['dat_san'][0]['het_han_giu_san_luc']===$before['dat_san'][0]['het_han_giu_san_luc'],$role.': snapshots and original hold unchanged');
-        $reject(fn()=>$service->confirmReceiptPayment(1,$user),$role.': retry cannot deduct twice');
+        $reject(fn()=>$service->confirmReceiptPayment(1,$user,null,'BANK-RECEIPT-1','60000'),$role.': retry cannot deduct twice');
         $dashboard=(new App\Models\Dashboard($pdo))->revenue(['company'=>null,'facility'=>null],null);
         $check((float)$dashboard[0]['total']===60000.0,$role.': manual confirmation counted once as received revenue');
         $range=['start'=>date('Y-m-d').' 00:00:00','end'=>date('Y-m-d',time()+86400).' 00:00:00'];
@@ -78,26 +83,26 @@ try {
     }
     foreach (['DA_HUY','HET_HAN'] as $state) {
         $reset();$pdo->prepare('UPDATE dat_san SET trang_thai_dat_san=? WHERE ma_dat_san=1')->execute([$state]);
-        $reject(fn()=>$service->confirmReceiptPayment(1,$admin),'terminal booking '.$state);
+        $reject(fn()=>$service->confirmReceiptPayment(1,$admin,null,'BANK-RECEIPT-1','60000'),'terminal booking '.$state);
     }
     $reset();$pdo->exec("UPDATE dat_san SET het_han_giu_san_luc='2000-01-01 00:00:00' WHERE ma_dat_san=1");
-    $reject(fn()=>$service->confirmReceiptPayment(1,$admin),'late proof cannot revive booking');
+    $reject(fn()=>$service->confirmReceiptPayment(1,$admin,null,'BANK-RECEIPT-1','60000'),'late proof cannot revive booking');
     foreach (['CAN_DOI_SOAT','THANH_CONG','HUY','HET_HAN'] as $state) {
         $reset();$pdo->prepare('UPDATE thanh_toan SET trang_thai=? WHERE ma_dat_san=1')->execute([$state]);
-        $reject(fn()=>$service->confirmReceiptPayment(1,$admin),'payment '.$state);
+        $reject(fn()=>$service->confirmReceiptPayment(1,$admin,null,'BANK-RECEIPT-1','60000'),'payment '.$state);
     }
     $reset();$pdo->exec("UPDATE thanh_toan SET so_tien_thuc_nhan='55000' WHERE ma_dat_san=1");
-    $reject(fn()=>$service->confirmReceiptPayment(1,$admin),'known amount mismatch requires reconciliation');
+    $reject(fn()=>$service->confirmReceiptPayment(1,$admin,null,'BANK-RECEIPT-1','60000'),'known amount mismatch requires reconciliation');
     $reset();$pdo->exec("UPDATE thanh_toan SET anh_minh_chung='receipts/receipt_8_0123456789abcdef.png' WHERE ma_dat_san=1");
-    $reject(fn()=>$service->confirmReceiptPayment(1,$admin),'receipt from another booking');
+    $reject(fn()=>$service->confirmReceiptPayment(1,$admin,null,'BANK-RECEIPT-1','60000'),'receipt from another booking');
     $reset(); $version=$receipts->info($model->findByBookingId(1))['version'];
     $pdo->exec("UPDATE thanh_toan SET minh_chung_gui_luc='2000-01-01 00:00:00' WHERE ma_dat_san=1");
-    $reject(fn()=>$service->confirmReceiptPayment(1,$admin,$version),'changed evidence requires operator review again');
+    $reject(fn()=>$service->confirmReceiptPayment(1,$admin,$version,'BANK-RECEIPT-1','60000'),'changed evidence requires operator review again');
     $reset(); $pdo->exec("UPDATE dat_san SET trang_thai_dat_san='CHO_XAC_NHAN' WHERE ma_dat_san=1");
     $check((new App\Models\Booking($pdo))->reserved(1,date('Y-m-d H:i:s'))===2,'receipt-waiting booking reserves stock');
     $pdo->exec("UPDATE dat_san SET het_han_giu_san_luc='2000-01-01 00:00:00' WHERE ma_dat_san=1");
-    $check((new App\Models\Booking($pdo))->reserved(1,date('Y-m-d H:i:s'))===2
-        && (int)$snapshot()['dich_vu'][0]['so_luong_ton']===200,'receipt review keeps virtual stock after original deadline');
+    $check((new App\Models\Booking($pdo))->reserved(1,date('Y-m-d H:i:s'))===0
+        && (int)$snapshot()['dich_vu'][0]['so_luong_ton']===200,'overdue receipt releases virtual stock without deducting physical stock');
     $pdo->exec("UPDATE dat_san SET trang_thai_dat_san='HET_HAN' WHERE ma_dat_san=1");
     $check((new App\Models\Booking($pdo))->reserved(1,date('Y-m-d H:i:s'))===0
         && (int)$snapshot()['dich_vu'][0]['so_luong_ton']===200,'terminal booking releases only virtual stock');
@@ -105,23 +110,23 @@ try {
         ['ten_vai_tro'=>'QUAN_LY_CONG_TY','ma_cong_ty'=>2]+$identity,
         ['ten_vai_tro'=>'QUAN_LY_CO_SO','ma_co_so'=>2]+$identity,
         ['ten_vai_tro'=>'NHAN_VIEN','ma_co_so'=>3,'ma_cong_ty'=>2,'cong_ty_cua_co_so'=>2]+$identity] as $user) {
-        $reset(); $reject(fn()=>$receipts->authorized(1,$user),'image scope'); $reject(fn()=>$service->confirmReceiptPayment(1,$user),'confirmation scope');
+        $reset(); $reject(fn()=>$receipts->authorized(1,$user),'image scope'); $reject(fn()=>$service->confirmReceiptPayment(1,$user,null,'BANK-RECEIPT-1','60000'),'confirmation scope');
     }
     $reset();$check($receipts->authorized(1,['ten_vai_tro'=>'KHACH_HANG','ma_khach_hang'=>10]+$identity)['path']===$imagePath,'owner can read own image');
     foreach (['0','NULL'] as $stock) {
         $reset();$pdo->exec("UPDATE dich_vu SET so_luong_ton=$stock WHERE ma_dich_vu=1");
-        if ($stock==='0') $reject(fn()=>$service->confirmReceiptPayment(1,$admin),'zero stock');
-        else {$service->confirmReceiptPayment(1,$admin);$check($snapshot()['dich_vu'][0]['so_luong_ton']===null,'untracked stock remains NULL');}
+        if ($stock==='0') $reject(fn()=>$service->confirmReceiptPayment(1,$admin,null,'BANK-RECEIPT-1','60000'),'zero stock');
+        else {$service->confirmReceiptPayment(1,$admin,null,'BANK-RECEIPT-1','60000');$check($snapshot()['dich_vu'][0]['so_luong_ton']===null,'untracked stock remains NULL');}
     }
-    $reset();$pdo->exec('DELETE FROM chi_tiet_dich_vu_dat WHERE ma_dat_san=1');$service->confirmReceiptPayment(1,$admin);
+    $reset();$pdo->exec('DELETE FROM chi_tiet_dich_vu_dat WHERE ma_dat_san=1');$service->confirmReceiptPayment(1,$admin,null,'BANK-RECEIPT-1','60000');
     $check((int)$snapshot()['dich_vu'][0]['so_luong_ton']===200,'booking without services');
     $reset();$pdo->exec("CREATE TRIGGER receipt_invoice_failure BEFORE INSERT ON hoa_don BEGIN SELECT RAISE(ABORT,'RAM invoice failure'); END");$before=$snapshot();
-    try {$service->confirmReceiptPayment(1,$admin);throw new RuntimeException('Missing SQL failure');}
+    try {$service->confirmReceiptPayment(1,$admin,null,'BANK-RECEIPT-1','60000');throw new RuntimeException('Missing SQL failure');}
     catch(PDOException $e){$check($snapshot()===$before && !$pdo->inTransaction(),'invoice failure rolls back receipt confirmation/payment/stock/booking');}
     $pdo->exec('DROP TRIGGER receipt_invoice_failure');
     $reset();$service->markNeedsReconciliation(1,'55000','RAM-REVIEW','Amount mismatch',$admin);$before=$snapshot();
     $check($before['dat_san'][0]['trang_thai_dat_san']==='CHO_THANH_TOAN' && (int)$before['dich_vu'][0]['so_luong_ton']===200,'reconciliation never confirms or deducts');
-    $reject(fn()=>$service->confirmReceiptPayment(1,$admin),'known reconciliation cannot be bypassed');
+    $reject(fn()=>$service->confirmReceiptPayment(1,$admin,null,'BANK-RECEIPT-1','60000'),'known reconciliation cannot be bypassed');
     $service->confirmReconciledPayment(1,'RAM-REAL-MANUAL-ENTRY','60000',date('Y-m-d H:i:s'),'Exception reconciled',$admin);
     $check((int)$snapshot()['dich_vu'][0]['so_luong_ton']===198,'existing reconciliation resolution remains available with explicit facts');
     $reset(false);$reject(fn()=>$receipts->upload(1,20,null),'foreign owner cannot upload');

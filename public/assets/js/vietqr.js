@@ -192,24 +192,43 @@
     const summaryCard = document.querySelector('.stryke-order-summary-card');
     const toggleSummary = document.querySelector('[data-toggle-summary]');
     if (summaryCard && toggleSummary) {
+        if (document.querySelector('.payment-checkout') && window.matchMedia('(max-width: 767px)').matches) {
+            summaryCard.classList.add('collapsed');
+        }
+        const syncSummary = () => toggleSummary.setAttribute('aria-expanded', String(!summaryCard.classList.contains('collapsed')));
+        syncSummary();
         toggleSummary.addEventListener('click', () => {
             summaryCard.classList.toggle('collapsed');
+            syncSummary();
         });
     }
 
     // 4. MODAL PHÓNG TO MÃ VIETQR
     const qrModal = document.getElementById('stryke-qr-modal');
+    let qrOpener;
+    const closeQr = () => {
+        if (qrModal) qrModal.hidden = true;
+        qrOpener?.focus();
+    };
     document.addEventListener('click', (event) => {
         if (event.target.closest('[data-open-qr]')) {
-            if (qrModal) qrModal.hidden = false;
+            if (qrModal) {
+                qrOpener = event.target.closest('[data-open-qr]');
+                qrModal.hidden = false;
+                qrModal.querySelector('[data-close-qr].stryke-modal-close')?.focus();
+            }
         } else if (event.target.closest('[data-close-qr]')) {
-            if (qrModal) qrModal.hidden = true;
+            closeQr();
         }
     });
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && qrModal && !qrModal.hidden) {
-            qrModal.hidden = true;
+            closeQr();
+        }
+        if (e.key === 'Tab' && qrModal && !qrModal.hidden) {
+            e.preventDefault();
+            qrModal.querySelector('.stryke-modal-close')?.focus();
         }
     });
 

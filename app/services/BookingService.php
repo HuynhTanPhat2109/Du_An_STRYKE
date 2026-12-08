@@ -208,7 +208,7 @@ final class BookingService
     /** Integration guard only. Duy must call inside his own transaction, BEFORE any writes.
      * Lock company/facility first, then this booking; guard does not confirm or deduct stock.
      * Pending bookings require a live deadline. Explicit receipt review requires a
-     * linked valid receipt and has no six-minute cutoff; never alter the saved deadline.
+     * linked valid receipt within the original hold.
      */
     public function lockPayable(int $id, bool $allowReceiptReview = false): array
     {
@@ -218,6 +218,8 @@ final class BookingService
             $stmt=$this->pdo->prepare('SELECT * FROM thanh_toan WHERE ma_dat_san=? FOR UPDATE');
             $stmt->execute([$id]);
             $payment=$stmt->fetch(PDO::FETCH_ASSOC);
+            if ($row['het_han_giu_san_luc'] <= CourtScheduleService::now()->format('Y-m-d H:i:s'))
+                throw new HttpException(409,'Đã hết hạn giữ sân. Kiểm tra giao dịch trong đối soát.');
             if ($row['bat_dau_giu_san_luc'] && $payment && (new BookingReceiptService($this->pdo))->info($payment)) return $row;
             throw new HttpException(409,'Đơn chờ xác nhận chưa có biên lai hợp lệ.');
         }

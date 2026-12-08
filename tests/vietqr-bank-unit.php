@@ -454,7 +454,7 @@ check($pay1['bank']['bin'] === '970436', 'VietQR generated with Facility 1 BIN (
 check($pay1['bank']['account_number'] === '0123456789', 'VietQR generated with Facility 1 account number');
 check(str_contains($pay1['qr_url'], '970436-0123456789'), 'QR URL targets Facility 1 bank account');
 check(str_contains($pay1['qr_url'], 'amount=200000'), 'QR URL targets exact booking amount');
-check(str_contains($pay1['qr_url'], $pay1['reference_code']), 'QR URL targets booking reference code');
+check($pay1['reference_code'] !== '' && !str_contains($pay1['qr_url'], 'addInfo') && !str_contains($pay1['qr_url'], $pay1['reference_code']), 'Manual QR omits memo and preserves internal request reference');
 
 // Đơn đặt sân 2 (Cơ sở 2): Phải sinh VietQR với ngân hàng Techcombank của cơ sở 2
 $pay2 = $paymentService->createPaymentRequest(2, '150000.00');

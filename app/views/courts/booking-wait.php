@@ -25,7 +25,9 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
 <script src="<?= e(base_path().'/assets/js/booking.js?v=' . (file_exists($jsBookingPath) ? filemtime($jsBookingPath) : time())) ?>" defer></script>
 <script src="<?= e(base_path().'/assets/js/vietqr.js?v=' . (file_exists($jsVietqrPath) ? filemtime($jsVietqrPath) : time())) ?>" defer></script>
 
-<section class="booking-page booking-wait"
+<link rel="stylesheet" href="<?= e(base_path().'/assets/css/payment-checkout.css?v=' . filemtime(dirname(__DIR__, 3) . '/public/assets/css/payment-checkout.css')) ?>">
+<section class="booking-page booking-wait payment-checkout"
+         data-checkout-light="1"
          data-booking-navigation
          data-back-url="<?= e($bookingBackUrl) ?>"
          data-booking-wait
@@ -76,11 +78,13 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
         </button>
     </div>
 
+    <p data-payment-status-error role="status" hidden>Chưa cập nhật được trạng thái thanh toán. Hệ thống sẽ tự thử lại.</p>
+
     <!-- 1. THANH ĐẾM NGƯỢC GIỮ CHỖ (COUNTDOWN BANNER) -->
     <div class="stryke-countdown-banner" <?= ($isConfirmedBooking || $isReceiptWait || $isExpiredOrCanceled || $isReconcileState || ($payment['trang_thai'] ?? '') === 'THANH_CONG') ? 'hidden' : '' ?>>
         <p class="stryke-countdown-label" data-wait-message role="status">
             <?= ($booking['trang_thai_dat_san'] === 'CHO_THANH_TOAN')
-                ? 'Đơn của bạn còn được giữ chỗ trong'
+                ? 'Thời gian giữ sân còn lại'
                 : e($states[$booking['trang_thai_dat_san']] ?? 'Trạng thái booking đã thay đổi') ?>
         </p>
         <div class="stryke-countdown-time" data-countdown aria-label="Thời gian giữ sân còn lại">
@@ -133,10 +137,6 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
                     </strong>
                 </div>
                 <div class="stryke-summary-item">
-                    <span class="stryke-item-label">Mã tham chiếu CK</span>
-                    <code class="stryke-item-code"><?= e($payment['ma_tham_chieu'] ?? '') ?></code>
-                </div>
-                <div class="stryke-summary-item">
                     <span class="stryke-item-label">Trạng thái</span>
                     <span class="stryke-item-value" style="color: #fbbf24; font-weight: 700;">Cần đối soát (CAN_DOI_SOAT)</span>
                 </div>
@@ -158,7 +158,7 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
                             Phóng to ảnh ↗
                         </a>
                     </div>
-                    
+
                     <div class="stryke-receipt-thumb-container">
                         <a href="<?= e($receiptImage) ?>" target="_blank" rel="noopener" title="Bấm vào để xem ảnh kích thước gốc" class="stryke-thumb-link-wrapper">
                             <img src="<?= e($receiptImage) ?>" alt="Biên lai chuyển khoản" class="stryke-receipt-thumb-img">
@@ -191,12 +191,6 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
                     <strong>Mã đặt sân:</strong> <code>#<?= e($booking['ma_dat_san']) ?></code>
                     <button type="button" class="stryke-btn-copy-memo" data-copy-text="<?= e($booking['ma_dat_san']) ?>" style="margin-left: 6px;">Sao chép mã</button>
                 </li>
-                <?php if (!empty($payment['ma_tham_chieu'])): ?>
-                    <li>
-                        <strong>Mã tham chiếu CK:</strong> <code><?= e($payment['ma_tham_chieu']) ?></code>
-                        <button type="button" class="stryke-btn-copy-memo" data-copy-text="<?= e($payment['ma_tham_chieu']) ?>" style="margin-left: 6px;">Sao chép mã</button>
-                    </li>
-                <?php endif; ?>
                 <li>
                     <strong>Ảnh biên lai / Sao kê:</strong> Gửi kèm ảnh chụp màn hình ứng dụng ngân hàng hiển thị giao dịch chuyển khoản thành công.
                 </li>
@@ -250,16 +244,15 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
         <div class="stryke-checkout-grid">
             <!-- ================= CỘT TRÁI: PHƯƠNG THỨC THANH TOÁN & TẢI ẢNH ================= -->
             <div class="stryke-col-left">
+                <div class="stryke-checkout-card">
                 <h2 class="stryke-section-heading">Phương thức thanh toán</h2>
-
                 <?php if ($bankAccount): ?>
                     <!-- Card tài khoản ngân hàng & QR thu nhỏ -->
                     <div class="stryke-bank-card">
                         <!-- Thumbnail QR có thể click phóng to -->
-                        <div class="stryke-bank-qr-thumb" data-open-qr title="Bấm vào để phóng to mã QR">
-                            <img src="<?= e(url('/payment/qr') . '&booking_id=' . (int) $booking['ma_dat_san'] . '&ref=' . e($payment['ma_tham_chieu'] ?? '')) ?>" alt="VietQR Thumbnail">
-                            <span class="stryke-qr-zoom-badge">🔍 Phóng to</span>
-                        </div>
+                        <button type="button" class="stryke-bank-qr-thumb" data-open-qr aria-label="Xem lớn mã QR">
+                            <img src="<?= e(url('/payment/qr') . '&booking_id=' . (int) $booking['ma_dat_san']) ?>" alt="VietQR Thumbnail">
+                        </button>
 
                         <!-- Thông tin tài khoản -->
                         <div class="stryke-bank-details">
@@ -281,40 +274,66 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
 
                     <!-- Hộp cảnh báo chuyển khoản -->
                     <div class="stryke-alert-notice">
-                        <span class="stryke-alert-icon">⚠️</span>
+                        <svg class="stryke-alert-icon"
+                            width="26" height="26"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true">
+                            <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>
+                            <path d="M12 9v4"/>
+                            <path d="M12 17h.01"/>
+                        </svg>
+
                         <div class="stryke-alert-text">
-                            Vui lòng chuyển khoản <strong><?= e(number_format((float) ($payment['so_tien'] ?? $booking['tong_tien_tam_tinh']), 0, ',', '.')) ?> đ</strong> đúng nội dung. Sau khi chuyển khoản, gửi ảnh minh chứng để nhân viên kiểm tra tiền thực nhận.
-                            <div class="stryke-alert-memo">
-                                <span>Nội dung chuyển khoản: <strong class="stryke-memo-code"><?= e($payment['ma_tham_chieu'] ?? '') ?></strong></span>
-                                <button type="button" class="stryke-btn-copy-memo" data-copy-text="<?= e($payment['ma_tham_chieu'] ?? '') ?>">Sao chép mã</button>
-                            </div>
+                            Vui lòng chuyển khoản
+                            <strong>
+                                <?= e(Money::display(
+                                    $payment['so_tien'] ?? $booking['tong_tien_tam_tinh']
+                                )) ?>
+                            </strong>
+                            và gửi ảnh vào ô bên dưới để nhân viên xác nhận đặt lịch!
                         </div>
                     </div>
-
-                    <!-- Khu vực tải ảnh chuyển khoản (Upload Proof) - TH1: Bắt buộc gửi ảnh để xác nhận -->
+                    <?php if ($bankAccount): ?><div class="payment-checkout-upload">                    <!-- Khu vực tải ảnh chuyển khoản (Upload Proof) - TH1: Bắt buộc gửi ảnh để xác nhận -->
                     <form id="form-submit-receipt" action="<?= e(url('/booking/receipt')) ?>" method="post" enctype="multipart/form-data">
                         <?= csrf_field() ?>
                         <input type="hidden" name="id" value="<?= e($booking['ma_dat_san']) ?>">
                         <div class="stryke-upload-group">
                             <label class="stryke-upload-label" for="stryke-proof-input">
-                                Hình ảnh biên lai thanh toán <span class="stryke-required">* (Bắt buộc gửi ảnh)</span>
+                                Hình ảnh thanh toán <span class="stryke-required">*</span>
                             </label>
                             <div class="stryke-upload-dropzone" data-upload-dropzone>
                                 <input type="file" id="stryke-proof-input" name="bien_lai" accept="image/png,image/jpeg,image/jpg,image/webp" class="stryke-file-input" required>
-                                
+
                                 <!-- Trạng thái chưa chọn file -->
                                 <div class="stryke-upload-placeholder" data-upload-placeholder>
                                     <div class="stryke-upload-icon-wrap">
-                                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#008848" stroke-width="2">
-                                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                                            <polyline points="21 15 16 10 5 21"></polyline>
-                                            <line x1="19" y1="8" x2="19" y2="14" stroke="#008848" stroke-width="2.5"></line>
-                                            <line x1="16" y1="11" x2="22" y2="11" stroke="#008848" stroke-width="2.5"></line>
+                                        <svg width="42" height="42"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2.2"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            aria-hidden="true">
+                                            <path d="M21 11v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8"/>
+                                            <path d="M17 2v6M14 5h6"/>
+                                            <circle cx="8.5" cy="8.5" r="1.5"/>
+                                            <path d="m3 17 5-5 4 4 4-4 5 5"/>
                                         </svg>
                                     </div>
-                                    <span class="stryke-upload-text">Tải ảnh biên lai chuyển khoản</span>
-                                    <span class="stryke-upload-hint">PNG, JPG, WebP (Bắt buộc gửi ảnh để xác nhận)</span>
+
+                                    <span class="stryke-upload-text">
+                                        Tải ảnh chuyển khoản
+                                    </span>
+
+                                    <span class="stryke-upload-hint">
+                                        PNG, JPG, WebP (tối đa 5MB)
+                                    </span>
                                 </div>
 
                                 <!-- Trạng thái đã chọn ảnh (Xem trước preview) -->
@@ -329,6 +348,7 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
                             </div>
                         </div>
                     </form>
+                </div><?php endif; ?>
 
                 <?php else: ?>
                     <div class="stryke-bank-missing" style="background:#fff;border:1px solid #e5e7eb;padding:24px;border-radius:12px;text-align:center;">
@@ -336,20 +356,23 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
                         <p style="color:#6b7280;margin:0;font-size:13px;" role="status"><?= e($paymentError ?? ($payment ? 'Cơ sở chưa cấu hình tài khoản ngân hàng hoạt động. Vui lòng liên hệ cơ sở.' : 'Chưa tạo được yêu cầu thanh toán. Bạn có thể thử lại khi booking còn hạn.')) ?></p>
                     </div>
                 <?php endif; ?>
+                </div>
             </div>
 
             <!-- ================= CỘT PHẢI: THÔNG TIN LỊCH ĐẶT ================= -->
             <div class="stryke-col-right">
                 <div class="stryke-order-summary-card">
-                    <div class="stryke-summary-header" data-toggle-summary title="Bấm để ẩn/hiện chi tiết">
+                    <button type="button" class="stryke-summary-header" data-toggle-summary aria-expanded="true" aria-controls="payment-booking-summary">
                         <h3>Thông tin lịch đặt</h3>
-                        <span class="stryke-chevron">▲</span>
-                    </div>
+                        <span class="stryke-chevron" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><!--!Font Awesome Free v7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc.--><path d="M297.4 169.4C309.9 156.9 330.2 156.9 342.7 169.4L534.7 361.4C547.2 373.9 547.2 394.2 534.7 406.7C522.2 419.2 501.9 419.2 489.4 406.7L320 237.3L150.6 406.6C138.1 419.1 117.8 419.1 105.3 406.6C92.8 394.1 92.8 373.8 105.3 361.3L297.3 169.3z"/></svg>
+                        </span>
+                    </button>
 
-                    <div class="stryke-summary-content" data-summary-content>
+                    <div class="stryke-summary-content" data-summary-content id="payment-booking-summary">
                         <!-- Tên khách hàng -->
                         <div class="stryke-summary-row">
-                            <div class="stryke-row-icon">👤</div>
+                            <div class="stryke-row-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></svg></div>
                             <div class="stryke-row-text">
                                 <span class="stryke-row-label">Tên</span>
                                 <strong class="stryke-row-val"><?= e($customer['ho_ten'] ?? $user['ten_khach_hang'] ?? $user['ho_ten'] ?? $user['ten_dang_nhap'] ?? 'Khách hàng') ?></strong>
@@ -358,7 +381,7 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
 
                         <!-- Số điện thoại -->
                         <div class="stryke-summary-row">
-                            <div class="stryke-row-icon">📞</div>
+                            <div class="stryke-row-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 3h4l2 5-3 2a16 16 0 0 0 6 6l2-3 5 2v4c-8 4-22-10-16-16Z"/></svg></div>
                             <div class="stryke-row-text">
                                 <span class="stryke-row-label">SĐT</span>
                                 <strong class="stryke-row-val"><?= e($customer['so_dien_thoai'] ?? $user['so_dien_thoai_khach'] ?? $user['so_dien_thoai'] ?? '—') ?></strong>
@@ -367,7 +390,7 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
 
                         <!-- Mã đơn -->
                         <div class="stryke-summary-row">
-                            <div class="stryke-row-icon">🏆</div>
+                            <div class="stryke-row-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg></div>
                             <div class="stryke-row-text">
                                 <span class="stryke-row-label">Mã đơn</span>
                                 <strong class="stryke-row-val">#<?= e($booking['ma_dat_san']) ?></strong>
@@ -376,7 +399,7 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
 
                         <!-- Chi tiết đơn -->
                         <div class="stryke-summary-row">
-                            <div class="stryke-row-icon">📅</div>
+                            <div class="stryke-row-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6M17 2v6M3 11h18"/></svg></div>
                             <div class="stryke-row-text">
                                 <span class="stryke-row-label">Chi tiết đơn</span>
                                 <?php foreach ($booking['lines'] as $line): ?>
@@ -390,9 +413,19 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
                             </div>
                         </div>
 
+                        <?php if (!empty($booking['service_lines'])): ?>
+                        <div class="stryke-summary-row">
+                            <div class="stryke-row-text">
+                                <span class="stryke-row-label">Dịch vụ đã chọn</span>
+                                <?php foreach ($booking['service_lines'] as $service): ?>
+                                <span class="stryke-row-sub"><?= e($service['ten_dich_vu_snapshot']) ?> × <?= (int)$service['so_luong'] ?> <?= e($service['don_vi_tinh_snapshot']) ?></span>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
                         <!-- Tổng đơn -->
                         <div class="stryke-summary-row">
-                            <div class="stryke-row-icon">📷</div>
+                            <div class="stryke-row-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg></div>
                             <div class="stryke-row-text">
                                 <span class="stryke-row-label">Tổng đơn</span>
                                 <strong class="stryke-row-val"><?= e(Money::display($booking['tong_tien_tam_tinh'])) ?></strong>
@@ -401,7 +434,7 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
 
                         <!-- Cần thanh toán -->
                         <div class="stryke-summary-row">
-                            <div class="stryke-row-icon">💵</div>
+                            <div class="stryke-row-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg></div>
                             <div class="stryke-row-text">
                                 <span class="stryke-row-label">Cần thanh toán</span>
                                 <strong class="stryke-row-val green"><?= e(Money::display($payment['so_tien'] ?? $booking['tong_tien_tam_tinh'])) ?></strong>
@@ -410,8 +443,8 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
                     </div>
                 </div>
             </div>
+                
         </div>
-
     </div>
 
     <!-- KHỐI HIỂN THỊ KHI HẾT THỜI GIAN GIỮ SÂN (Ở CHÍNH GIỮA) - TH2 -->
@@ -462,18 +495,17 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
 
     <!-- MODAL PHÓNG TO MÃ VIETQR (KHI BẤM VÀO THUMBNAIL) -->
     <?php if ($bankAccount): ?>
-        <div class="stryke-qr-modal" id="stryke-qr-modal" hidden>
+        <div class="stryke-qr-modal" id="stryke-qr-modal" role="dialog" aria-modal="true" aria-label="Mã VietQR thanh toán" hidden>
             <div class="stryke-qr-modal-overlay" data-close-qr></div>
             <div class="stryke-qr-modal-dialog">
                 <button type="button" class="stryke-modal-close" data-close-qr aria-label="Đóng">&times;</button>
                 <h3>Mã VietQR thanh toán</h3>
                 <p>Mở ứng dụng Mobile Banking bất kỳ để quét mã</p>
                 <div class="stryke-modal-qr-frame">
-                    <img src="<?= e(url('/payment/qr') . '&booking_id=' . (int) $booking['ma_dat_san'] . '&ref=' . e($payment['ma_tham_chieu'] ?? '')) ?>" alt="Mã VietQR đầy đủ">
+                    <img src="<?= e(url('/payment/qr') . '&booking_id=' . (int) $booking['ma_dat_san']) ?>" alt="Mã VietQR đầy đủ">
                 </div>
                 <div class="stryke-modal-account-info">
                     <strong><?= e($bankAccount['ten_ngan_hang']) ?></strong> &bull; <span><?= e($bankAccount['so_tai_khoan']) ?></span>
-                    <div class="stryke-modal-memo">Nội dung CK: <code><?= e($payment['ma_tham_chieu'] ?? '') ?></code></div>
                 </div>
             </div>
         </div>

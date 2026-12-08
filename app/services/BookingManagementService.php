@@ -16,8 +16,8 @@ final class BookingManagementService
         $status = $booking['trang_thai_dat_san'] ?? '';
         $payment = $booking['trang_thai_thanh_toan'] ?? '';
         $expires = $booking['het_han_giu_san_luc'] ?? '';
-        $live = $status === 'CHO_XAC_NHAN'
-            || ($status === 'CHO_THANH_TOAN' && $expires !== '' && $expires > ($now ?? self::now())->format('Y-m-d H:i:s'));
+        $live = in_array($status, ['CHO_THANH_TOAN','CHO_XAC_NHAN'], true)
+            && $expires !== '' && $expires > ($now ?? self::now())->format('Y-m-d H:i:s');
         $payable = in_array($payment, ['CHO_THANH_TOAN', 'CHO_XAC_NHAN', 'CAN_DOI_SOAT'], true);
         $recordable = in_array($status, ['CHO_THANH_TOAN', 'CHO_XAC_NHAN', 'DA_HUY', 'HET_HAN'], true)
             && in_array($payment, ['CHO_THANH_TOAN', 'CHO_XAC_NHAN', 'HUY', 'HET_HAN'], true);
@@ -192,9 +192,9 @@ final class BookingManagementService
     }
 
     /** The final POST itself attests that this operator checked the receiving account. */
-    public function confirmReceiptPayment(int $bookingId, array $user, ?string $receiptVersion = null): array
+    public function confirmReceiptPayment(int $bookingId, array $user, ?string $receiptVersion = null, string $transaction = '', string $amount = ''): array
     {
-        return $this->finalizeBookingAndPayment($bookingId, '', '0', null, null, $user, receiptConfirmation: true, receiptVersion: $receiptVersion);
+        return $this->finalizeBookingAndPayment($bookingId, $transaction, $amount, null, null, $user, receiptConfirmation: true, receiptVersion: $receiptVersion);
     }
 
     /** Existing exception workflow, restricted to a linked receipt and CAN_DOI_SOAT. */
@@ -243,15 +243,18 @@ final class BookingManagementService
 
         // 1. Kiểm tra tính hợp lệ của dữ liệu đầu vào
         $cleanTxnId = trim($bankTxnId);
-        if (!$receiptConfirmation && $cleanTxnId === '') {
+        if ($cleanTxnId === '') {
             throw new ValidationException(['ma_giao_dich' => 'Vui lòng nhập mã giao dịch ngân hàng từ biên lai/biến động số dư.']);
         }
-        if (!$receiptConfirmation && (mb_strlen($cleanTxnId, 'UTF-8') < 3 || mb_strlen($cleanTxnId, 'UTF-8') > 150)) {
+        if (mb_strlen($cleanTxnId, 'UTF-8') < 3 || mb_strlen($cleanTxnId, 'UTF-8') > 150) {
             throw new ValidationException(['ma_giao_dich' => 'Mã giao dịch ngân hàng phải từ 3 đến 150 ký tự.']);
         }
 
-        if (!$receiptConfirmation && (!is_numeric($actualAmount) || (float) $actualAmount <= 0)) {
+        if (!is_numeric($actualAmount) || (float) $actualAmount <= 0) {
             throw new ValidationException(['so_tien_thuc_nhan' => 'Số tiền thực nhận không hợp lệ (phải lớn hơn 0).']);
+        }
+        if ($receiptConfirmation && !preg_match('/\A[0-9]{1,13}(?:\.[0-9]{1,2})?\z/', (string)$actualAmount)) {
+            throw new ValidationException(['so_tien_thuc_nhan' => 'Nhập số tiền thực nhận trên sao kê.']);
         }
         $formattedActual = number_format((float) $actualAmount, 2, '.', '');
 
@@ -373,8 +376,8 @@ final class BookingManagementService
                     AND other.gio_bat_dau<own.gio_ket_thuc AND other.gio_ket_thuc>own.gio_bat_dau
                 JOIN dat_san b ON b.ma_dat_san=other.ma_dat_san
                 WHERE own.ma_dat_san=? AND other.ma_dat_san<>?
-                    AND (b.trang_thai_dat_san IN ('CHO_XAC_NHAN','DA_XAC_NHAN','HOAN_THANH')
-                        OR (b.trang_thai_dat_san='CHO_THANH_TOAN' AND b.het_han_giu_san_luc>CURRENT_TIMESTAMP))
+                    AND (b.trang_thai_dat_san IN ('DA_XAC_NHAN','HOAN_THANH')
+                        OR (b.trang_thai_dat_san IN ('CHO_THANH_TOAN','CHO_XAC_NHAN') AND b.het_han_giu_san_luc>CURRENT_TIMESTAMP))
                 LIMIT 1 FOR UPDATE");
             $conflict->execute([$bookingId,$bookingId]);
             if ($conflict->fetchColumn()) throw new ValidationException(['booking'=>'Khung giờ bị trùng với đơn khác. Cần đối soát trước khi xác nhận.']);
@@ -408,8 +411,9 @@ final class BookingManagementService
                 if ($receiptVersion !== null && !hash_equals($receipt['version'], $receiptVersion)) {
                     throw new ValidationException(['receipt' => 'Khách vừa thay minh chứng. Tải lại và kiểm tra ảnh mới trước khi xác nhận.']);
                 }
-                // A human attestation of full receipt, not data from a bank API.
-                $formattedActual = number_format((float) $payment['so_tien'], 2, '.', '');
+                if (!empty($payment['ma_giao_dich']) && $payment['ma_giao_dich'] !== $cleanTxnId) {
+                    throw new ValidationException(['ma_giao_dich' => 'Mã trên sao kê khác giao dịch đã ghi nhận. Vui lòng chuyển sang đối soát.']);
+                }
                 if ($formattedActual !== number_format((float) $booking['tong_tien_tam_tinh'], 2, '.', '')) {
                     throw new ValidationException(['payment' => 'Số tiền payment và booking không khớp. Vui lòng xem đối soát.']);
                 }
@@ -421,15 +425,12 @@ final class BookingManagementService
             }
 
             // G. Kiểm tra tính duy nhất của mã giao dịch ngân hàng (Chống xử lý lặp mã ngân hàng)
-            if (!$receiptConfirmation) {
-                $checkTxnStmt = $this->pdo->prepare('SELECT ma_thanh_toan FROM thanh_toan WHERE ma_giao_dich = :txn_id AND ma_thanh_toan != :payment_id');
-                $checkTxnStmt->execute(['txn_id' => $cleanTxnId, 'payment_id' => $payment['ma_thanh_toan']]);
-                if ($checkTxnStmt->fetchColumn()) {
-                    throw new ValidationException([
-                        'ma_giao_dich' => "Mã giao dịch ngân hàng '$cleanTxnId' đã được ghi nhận cho một đơn thanh toán khác. Vui lòng kiểm tra lại biên lai."
-                    ]);
-                }
-
+            $checkTxnStmt = $this->pdo->prepare('SELECT ma_thanh_toan FROM thanh_toan WHERE ma_giao_dich = :txn_id AND ma_thanh_toan != :payment_id');
+            $checkTxnStmt->execute(['txn_id' => $cleanTxnId, 'payment_id' => $payment['ma_thanh_toan']]);
+            if ($checkTxnStmt->fetchColumn()) {
+                throw new ValidationException([
+                    'ma_giao_dich' => "Mã giao dịch ngân hàng '$cleanTxnId' đã được ghi nhận cho một đơn thanh toán khác. Vui lòng kiểm tra lại biên lai."
+                ]);
             }
 
             // H. Kiểm tra số tiền thực nhận có khớp chính xác số tiền cần thanh toán không
@@ -456,10 +457,10 @@ final class BookingManagementService
 
             if ($receiptConfirmation) {
                 $updatePaymentStmt = $this->pdo->prepare("UPDATE thanh_toan SET trang_thai='THANH_CONG',
-                    so_tien_thuc_nhan=:amount, anh_minh_chung=:receipt,
+                    so_tien_thuc_nhan=:amount, ma_giao_dich=:txn, anh_minh_chung=:receipt,
                     ma_tai_khoan_xac_nhan=:actor, xac_nhan_thu_cong_luc=:confirmed_at
                     WHERE ma_thanh_toan=:id AND trang_thai IN ('CHO_THANH_TOAN','CHO_XAC_NHAN')");
-                $updatePaymentStmt->execute(['amount' => $formattedActual, 'receipt' => $receipt['path'],
+                $updatePaymentStmt->execute(['amount' => $formattedActual, 'txn' => $cleanTxnId, 'receipt' => $receipt['path'],
                     'actor' => (int) $user['ma_tai_khoan'], 'confirmed_at' => self::now()->format('Y-m-d H:i:s'), 'id' => $payment['ma_thanh_toan']]);
                 if ($updatePaymentStmt->rowCount() !== 1) throw new ValidationException(['payment' => 'Payment đã được xử lý.']);
             } else {
@@ -494,15 +495,14 @@ final class BookingManagementService
                  SET trang_thai_dat_san = :status,
                      ma_nhan_vien = :staff_id
                  WHERE ma_dat_san = :id
-                   AND (trang_thai_dat_san = \'CHO_XAC_NHAN\'
-                        OR (trang_thai_dat_san = :pending AND het_han_giu_san_luc > :confirmed_at))'
+                   AND trang_thai_dat_san IN (\'CHO_XAC_NHAN\', :pending)
+                   AND het_han_giu_san_luc > CURRENT_TIMESTAMP'
             );
             $updateBookingStmt->execute([
                 'status' => 'DA_XAC_NHAN',
                 'staff_id' => $staffParam,
                 'id' => $bookingId,
                 'pending' => BookingService::PENDING,
-                'confirmed_at' => self::now()->format('Y-m-d H:i:s'),
             ]);
             if ($updateBookingStmt->rowCount() !== 1) {
                 throw new ValidationException(['booking' => 'Booking đã hết hạn hoặc thay đổi trong lúc xác nhận.']);
@@ -570,6 +570,9 @@ final class BookingManagementService
 
         if (!is_numeric($actualAmount) || (float) $actualAmount < 0) {
             throw new ValidationException(['so_tien_thuc_nhan' => 'Số tiền thực nhận không hợp lệ.']);
+        }
+        if ($receiptConfirmation && !preg_match('/\A[0-9]{1,13}(?:\.[0-9]{1,2})?\z/', (string)$actualAmount)) {
+            throw new ValidationException(['so_tien_thuc_nhan' => 'Nhập số tiền thực nhận trên sao kê.']);
         }
         $formattedActual = number_format((float) $actualAmount, 2, '.', '');
         $cleanTxn = $bankTxnId !== null ? trim($bankTxnId) : null;

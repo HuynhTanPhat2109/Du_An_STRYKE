@@ -170,7 +170,7 @@ final class AdminBookingController extends Controller
 
         try {
             // This POST attests that the operator checked the actual receiving account.
-            // Bank IDs/timestamps/amounts or confirmation modes supplied by a client are ignored.
+            // The operator supplies the actual bank transaction in the scoped, CSRF-protected form.
             if (($_POST['confirmation_mode'] ?? '') === 'reconciliation') {
                 $value = $_POST['ngay_thanh_toan'] ?? '';
                 $format = is_string($value) && strlen($value) === 19 ? 'Y-m-d\TH:i:s' : 'Y-m-d\TH:i';
@@ -185,7 +185,8 @@ final class AdminBookingController extends Controller
             } else {
                 $version = $_POST['receipt_version'] ?? '';
                 if (!is_string($version) || !preg_match('/\A[a-f0-9]{64}\z/', $version)) throw new ValidationException(['receipt' => 'Tải lại minh chứng để kiểm tra trước khi xác nhận.']);
-                $result = $this->service->confirmReceiptPayment($id, $user, $version);
+                $result = $this->service->confirmReceiptPayment($id, $user, $version,
+                    post_string('ma_giao_dich'), post_string('so_tien_thuc_nhan'));
             }
 
             $_SESSION['booking_notice'] = $result['message'];

@@ -23,8 +23,11 @@ $add('sqlite', [
 $add('sqlite', ['authorization-unit.php'], ['unit', 'authorization']);
 $add('node', ['booking-modal.cjs', 'payment-state.cjs', 'schedule-interaction.cjs'], ['unit']);
 $add('mysql', ['schema-baseline.php'], ['database'], ['--run']);
+$add('mysql', ['pre-gis-migration.php'], ['database', 'legacy'], ['--run']);
 $add('mysql', ['legacy-baseline.php'], ['database', 'legacy'], ['--run']);
 $add('app', ['auth-integration.php'], ['integration', 'authorization'], ['--run']);
+$add('app', ['security-boundaries.php'], ['integration', 'authorization'], ['--run']);
+$add('php', ['login-throttle-concurrency.php'], ['authorization', 'concurrency']);
 $add('app', ['catalog-integration.php', 'system-baseline.php'], ['integration'], ['--run']);
 $add('app', ['invoice-pagination.php'], ['integration'], ['--run']);
 $add('mysql', ['company-create-integration.php', 'high-bug-fixes-integration.php'], ['integration'], ['--run']);

@@ -62,7 +62,15 @@ final class AuthController extends Controller
         }
         if (!$errors) {
             // REMOTE_ADDR is server supplied; do not trust X-Forwarded-For.
-            $retryAfter = (new LoginThrottle())->consume($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+            try {
+                $retryAfter = (new LoginThrottle())->consume($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+            } catch (\RuntimeException) {
+                error_log('Login rate limiter unavailable.');
+                $this->render('auth/login', [
+                    'title' => 'Đăng nhập', 'formError' => 'Đăng nhập tạm thời không khả dụng. Vui lòng thử lại sau.',
+                ], 503);
+                return;
+            }
             if ($retryAfter > 0) {
                 header('Retry-After: ' . $retryAfter);
                 $this->render('auth/login', [

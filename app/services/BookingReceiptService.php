@@ -65,9 +65,10 @@ final class BookingReceiptService
             $booking = $model->findBooking($id, true);
             if (!$booking || (int) $booking['ma_khach_hang'] !== $customerId) throw new HttpException(404, 'Không tìm thấy booking.');
             $payment = $model->findByBookingId($id, true);
-            // A committed review is idempotent, including after its original deadline.
+            // A repeated submission during the original hold returns the already accepted receipt.
             // Never replace the accepted file or reacquire an expired/cancelled booking.
             if ($payment && $booking['trang_thai_dat_san'] === 'CHO_XAC_NHAN'
+                && $booking['het_han_giu_san_luc'] > BookingManagementService::now()->format('Y-m-d H:i:s')
                 && in_array($payment['trang_thai'], ['CHO_THANH_TOAN', 'CHO_XAC_NHAN'], true)
                 && $this->info($payment)) {
                 $this->pdo->commit();
@@ -103,7 +104,7 @@ final class BookingReceiptService
             $this->pdo->commit();
         } catch (\Throwable $e) {
             if ($this->pdo->inTransaction()) $this->pdo->rollBack();
-            if ($saved && ($image = ReceiptImage::file($saved, $id, $this->storageRoot))) unlink($image['absolute']);
+            if ($saved !== null) ReceiptImage::removeStored($saved, $this->storageRoot);
             throw $e;
         }
     }

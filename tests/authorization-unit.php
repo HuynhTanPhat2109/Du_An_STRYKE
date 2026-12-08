@@ -51,7 +51,17 @@ $check = static function (bool $ok, string $label) use (&$results): void {
     if (!$ok) throw new RuntimeException('FAIL: ' . $label);
 };
 $request = static function (string $role, string $method, string $route, array $query = [], array $post = []) use ($actor, $router): array {
+    static $authenticatedRole = null;
     $actor->role = $role;
+    if ($authenticatedRole !== $role) {
+        $previousToken = $_SESSION['_csrf'] ?? null;
+        AuthService::establishSession($actor->identity(1));
+        $authenticatedRole = $role;
+        // A new fixture actor submits its own valid token; explicit invalid tokens stay invalid.
+        if ($previousToken !== null && ($post['_token'] ?? null) === $previousToken) {
+            $post['_token'] = Csrf::token();
+        }
+    }
     $_SERVER['REQUEST_METHOD'] = $method;
     $_GET = ['route' => $route] + $query;
     $_POST = $post;

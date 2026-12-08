@@ -324,65 +324,104 @@
         updateActionButtons();
     }
     const waiting=document.querySelector('[data-booking-wait]');
-    if(!waiting) return;
+    if (!waiting || waiting.dataset.pollingInitialized === '1') return;
+    waiting.dataset.pollingInitialized = '1';
     let epoch=Date.parse(waiting.dataset.now), start=performance.now(), state=waiting.dataset.state;
-    const deadline=Date.parse(waiting.dataset.expires.replace(' ','T')+'+07:00');
+    const parseDeadline = value => value ? Date.parse(value.replace(' ', 'T') + '+07:00') : NaN;
+    let deadline = parseDeadline(waiting.dataset.expires);
     const counter=waiting.querySelector('[data-countdown]'), message=waiting.querySelector('[data-wait-message]');
+    const statusError = waiting.querySelector('[data-payment-status-error]');
     const labels = {CHO_THANH_TOAN:'Sân đang được tạm giữ', DA_HUY:'Đã hủy giữ sân', HET_HAN:'Đã hết thời gian giữ sân', DA_XAC_NHAN:'Booking đã được xác nhận', HOAN_THANH:'Booking đã hoàn thành', CHO_XAC_NHAN:'Đang chờ nhân viên xác nhận'};
-    let checking=false;
-    let pollTimer=null, tickTimer=null;
+    const paymentStates = ['CHO_THANH_TOAN', 'THANH_CONG', 'HET_HAN', 'HUY', 'CAN_DOI_SOAT'];
+    const pollInterval = 5000, requestTimeout = 12000;
+    let request = null, pollTimer = null, tickTimer = null;
+    let suspended = false, expirySent = false, checkedAtDeadline = false, retryAfter = 0;
 
-    const TERMINAL_STATES=['DA_HUY','HET_HAN','DA_XAC_NHAN','HOAN_THANH'];
-    function isTerminal(s) {
-        return TERMINAL_STATES.includes(s);
+    function isTerminal() {
+        return state === 'DA_HUY' || state === 'HET_HAN'
+            || (['DA_XAC_NHAN', 'HOAN_THANH'].includes(state) && waiting.dataset.paymentStatus === 'THANH_CONG');
     }
 
-    function stopPolling() {
+    function stopAllTimers() {
         if (pollTimer !== null) {
             clearInterval(pollTimer);
             pollTimer = null;
         }
-    }
-
-    function stopAllTimers() {
-        stopPolling();
         if (tickTimer !== null) {
             clearInterval(tickTimer);
             tickTimer = null;
         }
     }
 
+    function secondsRemaining() {
+        return Number.isFinite(deadline)
+            ? Math.max(0, Math.ceil((deadline - epoch - (performance.now() - start)) / 1000))
+            : 0;
+    }
+
     async function refresh() {
-        if(checking || isTerminal(state)) {
-            stopPolling();
-            return;
-        }
-        checking=true;
+        if (request || suspended || isTerminal() || performance.now() < retryAfter) return;
+
+        const controller = new AbortController();
+        const {signal} = controller;
+        request = controller;
+        const timeout = setTimeout(() => controller.abort(), requestTimeout);
         try {
-            const response=await fetch(waiting.dataset.statusUrl,{headers:{Accept:'application/json'},cache:'no-store'});
-            if(!response.ok) throw new Error();
-            const data=await response.json();
-            if (data.now) epoch=Date.parse(data.now);
-            start=performance.now();
-            if (data.state) state=data.state;
-            if (typeof data.receipt_submitted === 'boolean') waiting.dataset.receiptSubmitted = data.receipt_submitted ? '1' : '0';
-            if (data.payment_status) waiting.dataset.paymentStatus = data.payment_status;
-            if (data.payment_note !== undefined && data.payment_note !== null) {
-                const reasonEl = waiting.querySelector('[data-reconcile-reason]');
-                if (reasonEl && data.payment_note.trim() !== '') {
-                    reasonEl.textContent = data.payment_note;
-                }
+            // Preserve the existing expiry trigger. The complete status snapshot drives the UI.
+            if (waiting.dataset.expireUrl && !expirySent && state === 'CHO_THANH_TOAN'
+                && Number.isFinite(deadline) && secondsRemaining() === 0
+                && waiting.dataset.receiptSubmitted !== '1'
+                && !['THANH_CONG', 'CAN_DOI_SOAT'].includes(waiting.dataset.paymentStatus)) {
+                expirySent = true;
+                const body = new FormData();
+                body.append('id', waiting.dataset.bookingId || '');
+                body.append('_token', document.querySelector('input[name="_token"]')?.value || '');
+                const expiry = await fetch(waiting.dataset.expireUrl, {
+                    method: 'POST', body, headers: {Accept: 'application/json'}, signal
+                });
+                if (!expiry.ok) throw new Error('Expiry request failed');
+                await expiry.json();
             }
+            if (signal.aborted || suspended) return;
+
+            const response = await fetch(waiting.dataset.statusUrl, {headers: {Accept: 'application/json'}, cache: 'no-store', signal});
+            if (!response.ok) throw new Error('Status request failed');
+            const data = await response.json();
+            if (signal.aborted || suspended) return;
+
+            const serverNow = Date.parse(data?.now);
+            const serverDeadline = parseDeadline(typeof data?.expires === 'string' ? data.expires : '');
+            if (!Object.hasOwn(labels, data?.state) || !Number.isFinite(serverNow)
+                || (data.expires !== null && !Number.isFinite(serverDeadline))
+                || typeof data.receipt_submitted !== 'boolean'
+                || (!paymentStates.includes(data.payment_status)
+                    && !(data.payment_status === null && !waiting.dataset.paymentStatus))) {
+                throw new Error('Invalid payment status snapshot');
+            }
+
+            const sampledAt = performance.now();
+            const estimatedNow = Number.isFinite(epoch) ? epoch + (sampledAt - start) : serverNow;
+            epoch = Math.max(serverNow, estimatedNow);
+            start = sampledAt;
+            deadline = serverDeadline;
+            state = data.state;
+            waiting.dataset.receiptSubmitted = data.receipt_submitted ? '1' : '0';
+            waiting.dataset.paymentStatus = data.payment_status ?? '';
+            const reasonEl = waiting.querySelector('[data-reconcile-reason]');
+            if (reasonEl && typeof data.payment_note === 'string' && data.payment_note.trim() !== '') {
+                reasonEl.textContent = data.payment_note;
+            }
+            retryAfter = 0;
+            if (statusError) statusError.hidden = true;
             tick();
-            if (isTerminal(state)) {
-                stopAllTimers();
-            }
         } catch {
-            if (message && !isTerminal(state)) {
-                message.textContent='Chưa cập nhật được trạng thái. Thời hạn giữ sân không được gia hạn.';
+            if (!suspended && !isTerminal()) {
+                retryAfter = performance.now() + pollInterval;
+                if (statusError) statusError.hidden = false;
             }
         } finally {
-            checking=false;
+            clearTimeout(timeout);
+            request = null;
         }
     }
 
@@ -391,17 +430,7 @@
         const isReconcile = (paymentStatus === 'CAN_DOI_SOAT');
         const hasReceipt = (waiting.dataset.receiptSubmitted === '1');
 
-        // Khi ở trạng thái CẦN ĐỐI SOÁT: Dừng hẳn timer đếm giây, không trừ giây và không hủy đơn
-        if (isReconcile) {
-            if (tickTimer !== null) {
-                clearInterval(tickTimer);
-                tickTimer = null;
-            }
-        }
-
-        const seconds = (Number.isFinite(deadline))
-            ? Math.max(0, Math.ceil((deadline - epoch - (performance.now() - start)) / 1000))
-            : 0;
+        const seconds = secondsRemaining();
 
         const isConfirmed = (state==='DA_XAC_NHAN' || state==='HOAN_THANH') && paymentStatus==='THANH_CONG' && !isReconcile;
         // Evidence does not extend the original hold or prove that money was received.
@@ -414,10 +443,14 @@
         // Navigation follows persisted server status; the destination checks it again.
         const showResult = isConfirmed || isReceiptWaiting;
         if (waiting.dataset.resultPage === '1' && !showResult && waiting.dataset.waitUrl) {
+            suspended = true;
+            stopAllTimers();
             window.location.replace(waiting.dataset.waitUrl);
             return;
         }
         if (waiting.dataset.resultPage !== '1' && showResult && waiting.dataset.resultUrl) {
+            suspended = true;
+            stopAllTimers();
             window.location.replace(waiting.dataset.resultUrl);
             return;
         }
@@ -438,9 +471,10 @@
             } else if (isEnded) {
                 message.textContent=labels[state] || 'Đã hết thời gian giữ sân';
             } else if (seconds===0) {
-                message.textContent='Thời gian giữ sân đã hết. Đang cập nhật trạng thái…';
+                message.textContent='Đang xác minh trạng thái giữ sân…';
             } else {
-                message.textContent=labels[state] || 'Sân đang được tạm giữ';
+                message.textContent=waiting.dataset.checkoutLight === '1'
+                    ? 'Thời gian giữ sân còn lại' : (labels[state] || 'Sân đang được tạm giữ');
             }
         }
 
@@ -513,24 +547,6 @@
             }
         }
 
-        // Server conditionally expires pending bookings; receipt-review states never enter this branch.
-        if (seconds === 0 && !hasReceipt && paymentStatus!=='THANH_CONG' && state === 'CHO_THANH_TOAN' && !waiting.dataset.expiredAutoSent) {
-            waiting.dataset.expiredAutoSent = '1';
-            const expireFormData = new FormData();
-            expireFormData.append('id', waiting.dataset.bookingId || '');
-            expireFormData.append('_token', document.querySelector('input[name="_token"]')?.value || '');
-            fetch(waiting.dataset.expireUrl || '/booking/expire', {
-                method: 'POST',
-                body: expireFormData,
-                headers: { 'Accept': 'application/json' }
-            }).then(r => { if (!r.ok) throw new Error('Expiry request failed'); return r.json(); }).then(d => {
-                if (d.state) {
-                    state = d.state;
-                    tick();
-                }
-            }).catch(() => {});
-        }
-
         if (cancelButtonForState()) {
             cancelButtonForState().setAttribute('aria-label', isWaiting ? 'Hủy giữ sân và về lịch sân' : 'Về lịch sân');
             if (isConfirmed) {
@@ -538,35 +554,48 @@
             }
         }
 
-        if (isTerminal(state)) {
+        if (isTerminal()) {
             stopAllTimers();
-        } else if (state!=='CHO_THANH_TOAN' || isReconcile || paymentStatus==='THANH_CONG') {
+            return;
+        }
+        const showCountdown = state === 'CHO_THANH_TOAN' && !hasReceipt && !isReconcile && paymentStatus !== 'THANH_CONG';
+        if (showCountdown && seconds > 0) {
+            checkedAtDeadline = false;
+            if (tickTimer === null) tickTimer = setInterval(tick, 1000);
+        } else {
             if (tickTimer !== null) {
                 clearInterval(tickTimer);
                 tickTimer = null;
             }
-        } else if (seconds===0) {
-            if (tickTimer !== null) {
-                clearInterval(tickTimer);
-                tickTimer = null;
+            if (showCountdown && !checkedAtDeadline) {
+                checkedAtDeadline = true;
+                refresh();
             }
-            refresh();
         }
     }
 
     function cancelButtonForState() { return cancelForm?.querySelector('button'); }
 
-    tick();
-    if (!isTerminal(state)) {
-        const initPaymentStatus = waiting.dataset.paymentStatus;
-        // Review has no countdown; polling still reflects subsequent staff decisions.
-        if (state==='CHO_THANH_TOAN' && waiting.dataset.receiptSubmitted!=='1' && initPaymentStatus !== 'CAN_DOI_SOAT') {
-            tickTimer=setInterval(tick,1000);
-        }
-        pollTimer=setInterval(refresh,5000);
+    function startPolling() {
+        if (!isTerminal() && pollTimer === null) pollTimer = setInterval(refresh, pollInterval);
+        tick();
     }
+
+    startPolling();
     document.addEventListener('visibilitychange',()=>{
-        if(!document.hidden && !isTerminal(state)) refresh();
+        if (!document.hidden) refresh();
+    });
+    window.addEventListener('online', refresh);
+    window.addEventListener('pagehide', () => {
+        suspended = true;
+        stopAllTimers();
+        request?.abort();
+    });
+    window.addEventListener('pageshow', event => {
+        if (!event.persisted || !suspended) return;
+        suspended = false;
+        startPolling();
+        refresh();
     });
 })();
 

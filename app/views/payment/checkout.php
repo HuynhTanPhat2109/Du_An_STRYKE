@@ -103,24 +103,12 @@ $isPaid = ($payment['trang_thai'] === 'THANH_CONG' || $payment['trang_thai_dat_s
                             </div>
                         </div>
 
-                        <div style="margin-bottom: 16px; background: #f8f9fa; padding: 12px; border-radius: 8px; border-left: 4px solid #1a73e8;">
-                            <span style="color: #d32f2f; font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 4px;">
-                                ⚠️ NỘI DUNG CHUYỂN KHOẢN (BẮT BUỘC CHÍNH XÁC):
-                            </span>
-                            <div style="display: flex; align-items: center; gap: 8px;">
-                                <strong style="font-size: 1.2rem; font-family: monospace; color: #1a73e8;"><?= e($refCode) ?></strong>
-                                <button type="button" onclick="copyToClipboard('<?= e($refCode) ?>', this)" style="padding: 4px 10px; font-size: 0.8rem; background: #e8f0fe; color: #1a73e8; border: 1px solid #1a73e8; border-radius: 4px; cursor: pointer; font-weight: 600;">
-                                    Sao chép
-                                </button>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
                 <!-- Gợi ý hướng dẫn -->
                 <div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid #eee; font-size: 0.85rem; color: #666;">
-                    <p style="margin: 0 0 6px;">💡 <strong>Mẹo:</strong> Quét mã QR sẽ tự động điền sẵn số tài khoản, số tiền và nội dung chuyển khoản chuẩn xác nhất.</p>
-                    <p style="margin: 0;">Trang web sẽ tự động xác nhận và chuyển hướng ngay khi giao dịch được hệ thống ghi nhận thành công.</p>
+                    <p>Vui lòng chuyển khoản đúng số tiền. Sau khi chuyển khoản, hãy gửi ảnh minh chứng để nhân viên kiểm tra và xác nhận thanh toán.</p>
                 </div>
 
                 <!-- Script đếm ngược và kiểm tra trạng thái thanh toán tự động -->

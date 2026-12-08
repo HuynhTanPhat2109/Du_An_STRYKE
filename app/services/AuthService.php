@@ -30,9 +30,15 @@ final class AuthService
         if (!self::isActive($identity)) {
             return false;
         }
+        self::establishSession($identity);
+        return true;
+    }
+
+    public static function establishSession(array $identity): void
+    {
         Session::authenticate((int) $identity['ma_tai_khoan']);
         $_SESSION['username'] = $identity['ten_dang_nhap'];
-        return true;
+        $_SESSION['auth_scope'] = self::scope($identity);
     }
 
     public function user(): ?array
@@ -42,12 +48,19 @@ final class AuthService
             return null;
         }
         $identity = $this->accounts->identity($id);
-        if (!self::isActive($identity)) {
+        if (!self::isActive($identity) || (isset($_SESSION['auth_scope']) && $_SESSION['auth_scope'] !== self::scope($identity))) {
             Session::forgetAuthentication();
             return null;
         }
         $_SESSION['username'] = $identity['ten_dang_nhap'];
+        $_SESSION['auth_scope'] = self::scope($identity);
         return $identity;
+    }
+
+    private static function scope(array $identity): array
+    {
+        return [$identity['ten_vai_tro'], (int) ($identity['ma_khach_hang'] ?? 0), (int) ($identity['ma_nhan_vien'] ?? 0),
+            (int) ($identity['ma_cong_ty'] ?? 0), (int) ($identity['ma_co_so'] ?? 0)];
     }
 
     public static function isActive(?array $user): bool

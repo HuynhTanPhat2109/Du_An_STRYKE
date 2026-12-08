@@ -1,0 +1,310 @@
+
+/* Customer waiting screen only. Submit button keeps its existing component styles. */
+body:has(.payment-checkout) { background: #fff; }
+.payment-checkout [hidden] { display: none !important; }
+.payment-checkout button { font-family: inherit; }
+.booking-page.payment-checkout {
+    --bk-text: #15352b;
+    --bk-muted: #61716b;
+    --bk-line: #dce7df;
+    --bk-surface: #f5f9f6;
+    --bk-accent: #1b9538;
+    max-width: none;
+    margin: 0;
+    padding: 0 0 120px;
+    background: #fff;
+    color: #15352b;
+    width: 100%;
+    box-sizing: border-box;
+}
+.payment-checkout .stryke-countdown-banner {
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    min-height: 44px; padding: 7px 12px; margin: 0;
+    border: 0; border-radius: 0; box-shadow: none; background: #e7f8e7;
+}
+.payment-checkout .stryke-countdown-label { margin: 0; color: #205b2b; font-size: 14px; }
+.payment-checkout .stryke-countdown-time { color: #147124; font-size: 23px; letter-spacing: 0; }
+.payment-checkout .stryke-checkout-container {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 20px 24px 0;
+    box-sizing: border-box;
+}
+.payment-checkout .stryke-checkout-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 4fr);
+    gap: 16px 24px;
+    align-items: start;
+}
+.payment-checkout .stryke-col-left { grid-column: 1; min-width: 0; }
+.payment-checkout .stryke-col-right { grid-column: 2; grid-row: 1 / span 2; min-width: 0; }
+.payment-checkout .payment-checkout-upload { grid-column: 1; min-width: 0; padding-top: 12px; }
+.payment-checkout .stryke-section-heading { margin: 0 0 4px; font-size: 16px }
+.payment-checkout .stryke-checkout-card{
+    background: #fff;
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    padding: 18px 16px;
+}
+.payment-checkout .stryke-bank-card {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+
+    min-height: 100px;
+    margin: 12px 0 0;
+    padding: 12px;
+
+    background: #fff;
+    border: 1px solid #dedede;
+    border-radius: 12px;
+    box-shadow: none;
+    box-sizing: border-box;
+}
+.payment-checkout .stryke-bank-card:hover { box-shadow: none; transform: none; border-color: #dce7df; }
+.payment-checkout .stryke-bank-qr-thumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 110px;
+    height: 110px;
+
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: #fff;
+    cursor: zoom-in;
+    transition: transform 0.15s ease;
+}
+.payment-checkout .stryke-bank-qr-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.payment-checkout .stryke-bank-qr-thumb:hover {
+    transform: scale(1.04);
+}
+.payment-checkout .stryke-bank-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.payment-checkout .stryke-bank-acc-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: #222;
+    text-transform: none;
+    white-space: normal;
+    margin: 0 0 3px;
+}
+
+.payment-checkout .stryke-bank-acc-num,
+.payment-checkout .stryke-bank-acc-num span,
+.payment-checkout .stryke-bank-name {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    color: #777;
+    margin: 0;
+    line-height: 22px;
+}
+.payment-checkout .payment-checkout-bank-amount strong { color: #137329; font-size: 18px; margin-left: 6px; }
+.payment-checkout .stryke-bank-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.payment-checkout .stryke-bank-icon-btn { display: inline-flex; justify-content: center; align-items: center; gap: 7px; width: auto; min-height: 32px; padding: 10px 10px; border: 1px solid #a1c8a7; color: #1e6430; background: #fff; border-radius: 8px; font-size: 12px; text-decoration: none; white-space: nowrap; }
+.payment-checkout .stryke-bank-icon-btn:hover { background: #edf8ec; }
+.payment-checkout .stryke-alert-notice {
+    background: #fff8e6;
+    border-radius: 8px;
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.payment-checkout .stryke-alert-text {
+    color: #78602a;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.payment-checkout .stryke-alert-icon {
+    display: block;
+    font-size: 12px;
+    color: #c1b333;
+}
+.payment-checkout .stryke-upload-label { font-size: 16px; color: #15352b; margin-bottom: 4px; }
+.payment-checkout .stryke-required { color: #b53232; }
+.payment-checkout .stryke-upload-dropzone { min-height: 132px; padding: 12px; background: #f8fbf9; border: 1px dashed #81b396; border-radius: 10px; }
+.payment-checkout .stryke-upload-dropzone:hover, .payment-checkout .stryke-upload-dropzone.dragover { background: #edf7ef; border-color: #137329; }
+.payment-checkout .stryke-upload-group { margin-bottom: 0; }
+.payment-checkout .stryke-upload-placeholder { }
+.payment-checkout .stryke-upload-icon-wrap { width: auto; height: auto; background: none; margin: 0; }
+.payment-checkout .stryke-upload-icon-wrap svg { width: 28px; height: 28px; }
+.payment-checkout .stryke-upload-hint { color: #61716b; font-size: 13px}
+.payment-checkout .stryke-upload-preview { min-width: 0; flex-direction: row; justify-content: center; }
+.payment-checkout .stryke-preview-img { width: 76px; height: 88px; object-fit: contain; }
+.payment-checkout .stryke-preview-info { min-width: 0; color: #15352b; }
+.payment-checkout .stryke-preview-name { overflow-wrap: anywhere; white-space: normal; }
+.payment-checkout .stryke-preview-size { color: #61716b; }
+/* ORDER SUMMARY */
+
+.payment-checkout .stryke-order-summary-card {
+    background: #fff;
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+}
+
+.payment-checkout .stryke-summary-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    width: 100%;
+    padding: 18px 16px;
+
+    background: #fff;
+    border: none;
+    color: #222;
+    cursor: pointer;
+}
+
+.payment-checkout .stryke-summary-header h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.payment-checkout .stryke-chevron {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    color: #777;
+    transition: transform 0.2s ease;
+}
+
+.payment-checkout .stryke-chevron svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+}
+
+.payment-checkout .stryke-chevron svg path {
+    fill: currentColor;
+}
+
+.payment-checkout .stryke-summary-content {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    padding: 0 16px 16px;
+}
+
+.payment-checkout .stryke-summary-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    border: none;
+}
+
+.payment-checkout .stryke-row-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+
+    background: #c9f5d1;
+    color: #00a329;
+    border: none;
+    border-radius: 8px;
+}
+
+.payment-checkout .stryke-row-icon svg {
+    width: 21px;
+    height: 21px;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.payment-checkout .stryke-row-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.payment-checkout .stryke-row-label {
+    font-size: 13px;
+    font-weight: 400;
+    color: #777;
+    line-height: 17px;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.payment-checkout .stryke-row-val,
+.payment-checkout .stryke-row-val.green,
+.payment-checkout .stryke-row-sub {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 18px;
+    color: #117955;
+}
+
+.payment-checkout .stryke-row-sub {
+    padding-left: 12px;
+}
+
+
+.payment-checkout .stryke-order-summary-card.collapsed
+.stryke-summary-content {
+    display: none;
+}
+.payment-checkout .stryke-qr-modal-dialog { background: #fff; color: #15352b; border-color: #dce7df; max-width: min(440px, calc(100vw - 24px)); }
+.payment-checkout .stryke-modal-account-info, .payment-checkout .stryke-qr-modal-dialog p { color: #61716b; }
+.payment-checkout .stryke-modal-close { color: #15352b; }
+.payment-checkout :is(button,a,input):focus-visible { outline: 2px solid #137329; outline-offset: 3px; }
+@media (max-width: 767px) {
+    .payment-checkout .stryke-checkout-container { padding: 16px 12px 0; }
+    .payment-checkout .stryke-checkout-grid { display: flex; flex-direction: column; gap: 12px; }
+    .payment-checkout .stryke-col-left, .payment-checkout .stryke-col-right, .payment-checkout .payment-checkout-upload { width: 100%; }
+    .payment-checkout .stryke-section-heading { font-size: 16px; }
+    .payment-checkout .stryke-bank-card { grid-template-columns: 100px minmax(0,1fr); padding: 12px; gap: 10px; }
+    .payment-checkout .stryke-bank-qr-thumb {
+        width: 110px;
+        height: 110px;
+        flex-basis: 110px;
+    }
+
+    .payment-checkout .stryke-bank-qr-thumb img {
+        width: 100%;
+        height: 100%;
+    }
+    .payment-checkout .stryke-bank-actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; }
+    .payment-checkout .stryke-bank-icon-btn { padding: 8px 8px; font-size: 12px; }
+    .payment-checkout .stryke-bank-acc-name { font-size: 14px; }
+    .payment-checkout .stryke-bank-acc-num span { font-size: 15px; }
+    .payment-checkout .stryke-alert-notice { font-size: 12px; }
+    .payment-checkout .stryke-countdown-banner { gap: 10px; }
+    .payment-checkout .stryke-countdown-label { font-size: 12px; }
+    .payment-checkout .stryke-countdown-time { font-size: 22px; }
+    .payment-checkout .stryke-upload-dropzone { min-height: 116px; }
+    .payment-checkout .stryke-summary-header { padding: 12px; }
+}
