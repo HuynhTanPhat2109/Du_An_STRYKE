@@ -117,7 +117,8 @@ final class BangGiaService
     public static function filters(array $query): array
     {
         return AdminListService::filters($query, ['ma_co_so', 'ma_loai_san'],
-            ['loai_ngay' => ['NGAY_THUONG', 'CUOI_TUAN'], 'trang_thai' => ['DANG_AP_DUNG', 'NGUNG']]);
+            ['loai_ngay' => ['NGAY_THUONG', 'CUOI_TUAN'], 'trang_thai' => ['DANG_AP_DUNG', 'NGUNG'],
+                'sort' => array_keys(AdminListService::PRICE_SORTS)]);
     }
 
     public function save(array $data, ?int $id = null): int

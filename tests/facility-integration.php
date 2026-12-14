@@ -295,10 +295,10 @@ $booking = insertFacilityFixture('dat_san', ['ma_co_so' => $f, 'ma_khach_hang' =
 $detail = insertFacilityFixture('chi_tiet_dat_san', ['ma_dat_san' => $booking, 'ma_san' => $s,
     'ten_san_snapshot' => $court['ten_san'], 'ngay_choi' => date('Y-m-d', strtotime('+1 day')),
     'gio_bat_dau' => '08:00', 'gio_ket_thuc' => '10:00', 'don_gia' => 100000, 'thanh_tien' => 200000]);
-foreach ([['CHO_XAC_NHAN', null, true], ['CHO_THANH_TOAN', date('Y-m-d H:i:s', time() + 3600), true],
+foreach ([['CHO_XAC_NHAN', date('Y-m-d H:i:s', time() + 360), true], ['CHO_XAC_NHAN', date('Y-m-d H:i:s',time()-1), false], ['CHO_THANH_TOAN', date('Y-m-d H:i:s', time() + 3600), true],
     ['CHO_THANH_TOAN', date('Y-m-d H:i:s'), false],
     ['DA_XAC_NHAN', null, true], ['HOAN_THANH', null, false], ['HET_HAN', null, false], ['DA_HUY', null, false]] as [$state, $expiry, $blocks]) {
-    $needsHold = !in_array($state, ['CHO_XAC_NHAN', 'DA_HUY'], true);
+    $needsHold = $state !== 'DA_HUY';
     $pdo->prepare('UPDATE dat_san SET trang_thai_dat_san = ?, bat_dau_giu_san_luc = ?, het_han_giu_san_luc = ? WHERE ma_dat_san = ?')
         ->execute([$state, $needsHold ? date('Y-m-d H:i:s', strtotime('-2 days')) : null,
             $needsHold ? ($expiry ?? date('Y-m-d H:i:s', strtotime('-1 day'))) : null, $booking]);
@@ -329,14 +329,15 @@ $facilities->save($facility, $f);
 $courts->save($court, $s);
 // PR 1 and Chí's Company pages continue to render through the same Admin layout.
 foreach (['/admin', '/admin/companies', '/admin/companies/create', '/admin/companies/edit',
-    '/admin/bo-mon', '/admin/loai-san', '/admin/bo-mon/show', '/admin/loai-san/show'] as $path) {
+    '/admin/bo-mon', '/admin/loai-san', '/admin/loai-san/show'] as $path) {
     $id = str_contains($path, 'companies') ? $companies[0] : (str_contains($path, 'loai-san') ? $type : $sport);
     $response = facilityRequest($admin, $path, null, ['id' => $id]);
     checkFacility($response['status'] === 200 && str_contains($response['body'], 'class="admin-sidebar"'), 'existing Admin regression ' . $path);
 }
+checkFacility(facilityRequest($admin, '/admin/bo-mon/show', null, ['id' => $sport])['status'] === 404, 'retired sport detail route returns 404');
 // Real multipart upload, retained on omitted input, and removed explicitly.
 $imageFixture = tempnam(dirname(__DIR__) . '/storage/temp', 'image-test-');
-file_put_contents($imageFixture, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='));
+file_put_contents($imageFixture, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAC0lEQVQImWNgQAYAAA4AAbGa6gYAAAAASUVORK5CYII='));
 try {
     curl_setopt($admin, CURLOPT_URL, $base . '/index.php?' . http_build_query(['route' => '/admin/co-so/update']));
     curl_setopt($admin, CURLOPT_POST, true);

@@ -47,6 +47,7 @@
             <circle cx="220" cy="137" r="33" fill="url(#result-green)" stroke="#bce97e" stroke-width="2"/>
             <path d="m204 136 11 11 21-23" stroke="#f5ffe9" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
+        <p data-payment-status-error role="status" hidden>Chưa cập nhật được trạng thái thanh toán. Hệ thống sẽ tự thử lại.</p>
         <nav class="payment-result-actions" aria-label="Điều hướng sau gửi biên lai">
             <a class="payment-result-home" href="<?= e(url('/')) ?>">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 10 9-8 9 8M5 9v12h5v-7h4v7h5V9" stroke-linejoin="round" stroke-linecap="round"/></svg>

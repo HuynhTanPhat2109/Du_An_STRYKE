@@ -6,6 +6,8 @@ use PDO;
 
 final class BoMon
 {
+    public const SORTS = ['default' => 'Mặc định', 'name_asc' => 'A–Z', 'name_desc' => 'Z–A'];
+
     private PDO $pdo;
 
     public function __construct(PDO $pdo)
@@ -23,9 +25,23 @@ final class BoMon
 
     public function page(array $filters): array
     {
+        $order = match ($filters['sort'] ?? 'default') {
+            'name_asc' => 'b.ten_bo_mon ASC, b.ma_bo_mon DESC',
+            'name_desc' => 'b.ten_bo_mon DESC, b.ma_bo_mon DESC',
+            default => 'b.ma_bo_mon DESC',
+        };
         return AdminList::page($this->pdo, ' FROM bo_mon b',
             'b.*, (SELECT COUNT(*) FROM loai_san l WHERE l.ma_bo_mon = b.ma_bo_mon) AS so_loai_san',
-            'b.ma_bo_mon', ['q' => 'b.ten_bo_mon', 'trang_thai' => 'b.trang_thai'], $filters);
+            'b.ma_bo_mon', ['q' => 'b.ten_bo_mon', 'trang_thai' => 'b.trang_thai'], $filters, [], [], $order);
+    }
+
+    public function statistics(): array
+    {
+        $row = $this->pdo->query("SELECT COUNT(*) AS total,
+            COALESCE(SUM(CASE WHEN trang_thai = 'HOAT_DONG' THEN 1 ELSE 0 END), 0) AS active,
+            COALESCE(SUM(CASE WHEN trang_thai = 'NGUNG' THEN 1 ELSE 0 END), 0) AS inactive
+            FROM bo_mon")->fetch();
+        return array_map('intval', $row);
     }
 
     public function countAll(): int

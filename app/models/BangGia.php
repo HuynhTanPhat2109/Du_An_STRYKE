@@ -23,7 +23,8 @@ final class BangGia
         [$where, $params] = FacilityScope::where($scope);
         return AdminList::page($this->pdo, self::JOINS, self::COLUMNS, 'g.ma_bang_gia',
             ['ma_co_so' => 'g.ma_co_so', 'ma_loai_san' => 'g.ma_loai_san', 'loai_ngay' => 'g.loai_ngay',
-                'trang_thai' => 'g.trang_thai', 'q' => 'g.ten_bang_gia'], $filters, $where, $params);
+                'trang_thai' => 'g.trang_thai', 'q' => 'g.ten_bang_gia'], $filters, $where, $params,
+            AdminList::catalogOrder($filters, 'g.ma_bang_gia', 'g.ten_bang_gia', 'g.don_gia'));
     }
 
     public function find(int $id, bool $lock = false): ?array

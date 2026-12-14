@@ -150,7 +150,7 @@ try {
     ];
     $templates = ['admin/dashboard', 'admin/companies/index', 'admin/companies/create', 'admin/companies/edit'];
     foreach (['bo-mon', 'loai-san'] as $module) {
-        foreach (['index', 'form', 'show', 'delete'] as $page) {
+        foreach ($module === 'bo-mon' ? ['index', 'form', 'delete'] : ['index', 'form', 'show', 'delete'] as $page) {
             $templates[] = 'admin/' . $module . '/' . $page;
         }
     }

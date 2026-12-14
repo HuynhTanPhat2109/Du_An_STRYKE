@@ -4,9 +4,10 @@ $facilities = $facilities ?? []; $contracts = $contracts ?? []; $company = $comp
 $value = static fn($item): string => $item === null || $item === '' ? '—' : e($item);
 $formatDate = require dirname(__DIR__) . '/admin/partials/format-date.php';
 $formatMoney = require dirname(__DIR__) . '/admin/partials/format-money.php';
+$workspaceTitle = ($company['ten_cong_ty'] ?? '') ?: $title;
 ?>
 <section class="container catalog-page catalog-workspace workspace-page">
-    <header class="catalog-heading module-heading"><div><p class="eyebrow">STRYKE / Không gian công ty</p><h1><?= e($company['ten_cong_ty'] ?? '') ?></h1><p class="module-subtitle">Thông tin hợp tác, cơ sở và nhân sự thuộc công ty của bạn.</p></div></header>
+    <header class="catalog-heading module-heading"><div><p class="eyebrow">STRYKE / Không gian công ty</p><p class="module-subtitle">Thông tin hợp tác, cơ sở và nhân sự thuộc công ty của bạn.</p></div></header>
     <div class="admin-stats">
         <section class="admin-stat"><h2>Cơ sở trực thuộc</h2><p class="admin-stat__value"><?= e(count($facilities)) ?></p><p>Cơ sở trong dữ liệu công ty</p></section>
         <section class="admin-stat"><h2>Hợp đồng nhượng quyền</h2><p class="admin-stat__value"><?= e(count($contracts)) ?></p><p>Hợp đồng thuộc công ty</p></section>

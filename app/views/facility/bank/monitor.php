@@ -1,6 +1,6 @@
 <?php $bodyClass = 'page-catalog'; ?>
 <section class="container catalog-page catalog-workspace admin-list workspace-page bank-monitor">
-    <header class="catalog-heading module-heading"><div><p class="eyebrow">STRYKE / GIÁM SÁT HỆ THỐNG</p><h1>Tài khoản ngân hàng</h1><p>Chỉ xem cấu hình nhận tiền của công ty và cơ sở. Việc quản lý thuộc người quản lý trong phạm vi được giao.</p></div><span class="catalog-status">Chỉ đọc</span></header>
+    <header class="catalog-heading module-heading"><div><p class="eyebrow">STRYKE / GIÁM SÁT HỆ THỐNG</p><p>Chỉ xem cấu hình nhận tiền của công ty và cơ sở. Việc quản lý thuộc người quản lý trong phạm vi được giao.</p></div><span class="catalog-status">Chỉ đọc</span></header>
     <form class="bank-monitor-filters" method="get" action="<?= e(base_path() . '/index.php') ?>">
         <input type="hidden" name="route" value="/facility/bank">
         <div class="form-group"><label for="bank-q">Ngân hàng, số tài khoản, chủ tài khoản</label><input class="form-control" id="bank-q" name="q" value="<?= e($filters['q']) ?>" maxlength="150" placeholder="Tìm tài khoản..."></div>

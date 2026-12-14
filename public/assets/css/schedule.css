@@ -5,7 +5,10 @@
 
 .booking-schedule {
     --court-width: 70px;
-    --slot-height: 48px;
+    --slot-size: 42px;
+    --slot-height: 42px;
+    --slot-count: 36;
+    --spacer-width: 28px;
     --line-color: #435247;
     --grid-bg: #17241b;
     --header-bg: #193020;
@@ -63,10 +66,10 @@
     border-radius: 3px;
 }
 
-.legend-free { background: #c8f36b; }
+.legend-free { background: #ffffff; }
 .legend-booked { background: #c64c52; }
 .legend-held { background: #d5a94a; }
-.legend-locked { background: #5b645e; }
+.legend-locked { background: #9aa29e; }
 
 .booking-date {
     display: flex;
@@ -108,7 +111,13 @@
     width: 100%;
     margin: 0;
     padding: 0;
-    overflow: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-width: 100%;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-overflow-scrolling: touch;
     border: 1px solid #405044;
     background: var(--grid-bg);
     scrollbar-width: thin;
@@ -116,8 +125,14 @@
 }
 
 .booking-grid {
-    width: max-content;
-    min-width: 100%;
+    width: calc(
+        var(--court-width)
+        + var(--slot-count) * var(--slot-size)
+        + var(--spacer-width)
+    );
+
+    min-width: 0;
+    max-width: none;
     margin: 0;
     table-layout: fixed;
     border-collapse: separate;
@@ -129,12 +144,12 @@
 }
 
 .booking-grid col.slot-column {
-    width: 32px;
-    min-width: 32px;
+    width: var(--slot-size);
+    min-width: var(--slot-size);
 }
 /* Cột đệm cuối */
 .booking-grid col.timeline-spacer-column {
-    width: 28px;
+    width: var(--spacer-width);
 }
 
 .booking-grid thead th.timeline-spacer {
@@ -184,15 +199,16 @@
 }
 
 .booking-grid .court-name-head {
-    position: sticky;
-    left: 0;
+    position: relative;
     width: var(--court-width);
     min-width: var(--court-width);
-    padding: 0 10px 0 12px;
-    text-align: left;
-    vertical-align: middle;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+}
+.booking-grid thead {
     background: var(--header-bg);
-    box-shadow: 1px 0 0 var(--line-color);
 }
 
 /* Mỗi cột timeline đại diện một slot 30 phút. */
@@ -214,7 +230,7 @@
     width: max-content;
     transform: translateX(-50%);
     color: #e6f3df;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 400;
     line-height: 1;
     white-space: nowrap;
@@ -251,8 +267,8 @@
     transform: translateX(-50%);
 
     color: #e6f3df;
-    font-size: 11px;
-    font-weight: 100;
+    font-size: 13px;
+    font-weight: 400;
     line-height: 1;
     white-space: nowrap;
     pointer-events: none;
@@ -316,8 +332,8 @@
     vertical-align: top;
     background: transparent;
     border: 0;
-    border-right: 1px solid rgba(20, 32, 24, 0.35);
-    border-bottom: 1px solid var(--line-color);
+    border-right: 0;
+    border-bottom: 0;
     line-height: 0;
 }
 
@@ -334,9 +350,10 @@
 .booking-grid .time-cell {
     position: relative;
     display: block;
-    width: 100%;
-    min-width: 0;
+    width: var(--slot-size);
+    min-width: var(--slot-size);
     height: var(--slot-height);
+    box-shadow: inset 0 0 0 0.35px var(--line-color);
     margin: 0;
     padding: 0;
     border: 0;
@@ -350,7 +367,7 @@
 
 /* Trống */
 .booking-grid .time-cell.is-free {
-    background: #c8f36b;
+    background: #ffffff;
 }
 
 
@@ -366,100 +383,162 @@
 
 /* Khóa / không khả dụng */
 .booking-grid .time-cell.is-unavailable {
-    background: #59635d;
-}
-
-/* Đang chọn */
-.booking-grid .time-cell.is-selected {
-    z-index: 1;
-    background: #8fcf3c;
-    box-shadow: inset 0 0 0 2px #f0ffd5;
-}
-
-.booking-grid .time-cell.is-selected::after {
-    content: "✓";
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #173319;
-    font-size: 16px;
-    font-weight: 800;
-    line-height: 1;
-    pointer-events: none;
+    background: #9aa29e;
 }
 
 .booking-grid .time-cell:disabled {
-    cursor: not-allowed;
+    pointer-events: none;
+    cursor: inherit;
 }
 
 /* =========================================================
    GRID CONTROLS / ZOOM
 ========================================================= */
 
-.booking-grid-controls {
+/* =========================================================
+   GRID CONTROLS / ZOOM
+========================================================= */
+
+/* Cố định thanh zoom ở góc dưới bên phải */
+.booking-schedule .booking-grid-controls {
+    position: fixed;
+    right: 20px;
+    bottom: 145px;
+    z-index: 100;
+
     display: flex;
-    justify-content: flex-end;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 18px;
-    margin-top: 15px;
-    color: #9eaea0;
-    font-size: 11px;
-    padding-right:20px;
+    justify-content: flex-end;
+
+    width: max-content;
+    margin: 0;
+    padding: 0;
 }
 
+/* Khung thanh zoom */
 .booking-zoom {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
+
+    padding: 12px 14px;
+
+    background: rgba(27, 44, 32, 0.96);
+    border: 1px solid #405646;
+    border-radius: 50px;
+
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+
+    user-select: none;
 }
 
-.booking-zoom button {
-    display: inline-flex;
+/* Ký hiệu cộng và trừ */
+.booking-zoom > span {
+    display: flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 1px solid #405646;
-    border-radius: 6px;
-    background: #1a2e20;
-    color: #fff;
+
+    flex: 0 0 20px;
+    width: 20px;
+    height: 24px;
+
+    font-family: Arial, sans-serif;
     font-size: 18px;
+    font-weight: 400;
     line-height: 1;
+    color: #a9bca5;
+
+    margin: 0;
+    padding: 0;
+}
+
+/* Thanh trượt */
+.booking-zoom input[type="range"] {
+    width: 200px;
+    height: 24px;
+
+    margin: 0;
+    padding: 0;
+
+    appearance: none;
+    -webkit-appearance: none;
+
+    background: transparent;
     cursor: pointer;
 }
 
-.booking-zoom button:hover:not(:disabled) {
-    background: #29422e;
+/* Đường trượt Chrome, Edge, Safari */
+.booking-zoom input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    background: #405646;
+    border-radius: 10px;
 }
 
-.booking-zoom button:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
+/* Nút trượt Chrome, Edge, Safari */
+.booking-zoom input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+
+    width: 20px;
+    height: 20px;
+    margin-top: -8px;
+
+    background: #c8f36b;
+    border: 3px solid #e3ffab;
+    border-radius: 50%;
+
+    box-shadow: 0 0 8px rgba(200, 243, 107, 0.35);
+    transition: box-shadow 0.2s, transform 0.2s;
 }
 
-.booking-zoom output {
-    min-width: 38px;
-    text-align: center;
+/* Đường trượt Firefox */
+.booking-zoom input[type="range"]::-moz-range-track {
+    height: 5px;
+    background: #405646;
+    border-radius: 10px;
 }
 
-/* Giữ các mức zoom tương thích với JS hiện tại. */
-.booking-schedule.zoom-large .booking-grid {
-    width: 125%;
-    min-width: 125%;
+/* Nút trượt Firefox */
+.booking-zoom input[type="range"]::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+
+    background: #c8f36b;
+    border: 3px solid #e3ffab;
+    border-radius: 50%;
+
+    box-shadow: 0 0 8px rgba(200, 243, 107, 0.35);
 }
 
-.booking-schedule.zoom-largest .booking-grid {
-    width: 150%;
-    min-width: 150%;
+/* Hiệu ứng khi kéo */
+.booking-zoom input[type="range"]:active::-webkit-slider-thumb {
+    transform: scale(1.15);
+    box-shadow: 0 0 12px rgba(200, 243, 107, 0.6);
 }
 
-.booking-schedule.zoom-detail .booking-grid {
-    width: 200%;
-    min-width: 200%;
+.booking-zoom input[type="range"]:focus-visible {
+    outline: 2px solid #c8f36b;
+    outline-offset: 4px;
+    border-radius: 10px;
+}
+
+/* Điều chỉnh kích thước trên điện thoại */
+@media (max-width: 768px) {
+    .booking-schedule .booking-grid-controls {
+        right: 12px;
+        bottom: calc(145px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .booking-zoom {
+        gap: 8px;
+        padding: 10px 12px;
+    }
+
+    .booking-zoom input[type="range"] {
+        width: 140px;
+    }
 }
 
 /* =========================================================
@@ -586,11 +665,6 @@
         width: 1%;
     }
 
-    .booking-grid {
-        width: 1100px;
-        min-width: 1100px;
-    }
-
     .booking-grid-controls {
         gap: 12px;
     }
@@ -613,36 +687,22 @@
 /* =========================================================
    SELECTION OVERRIDES (consolidated)
 ========================================================= */
-
-/* Selected cell: dark green with lime border and checkmark */
-/* Ô được chọn phủ kín toàn bộ diện tích */
+/* Ô đang chọn: xanh lá trong suốt, viền đen */
 .booking-grid .time-cell.is-selected {
     z-index: 1;
-    background: #174f32;
-    border: 0;
+    background: rgba(144, 238, 90, 0.4);
+    border: 1px solid #000000;
     border-radius: 0;
     box-shadow: none;
     outline: none;
 }
+
+/* Nền trắng bên dưới lớp màu trong suốt */
 .booking-grid tbody td.slot-wrapper:has(> .time-cell.is-selected) {
-    background: #174f32;
-    border-right-color: #174f32;
+    background: #ffffff;
+    border: 0;
 }
 
-.booking-grid .time-cell.is-selected::after {
-    content: "\2713";
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #e8ffcb;
-    font-size: 16px;
-    font-weight: 800;
-    line-height: 1;
-    pointer-events: none;
-    text-shadow: 0 1px 3px #102219;
-}
 
 /* Free cell hover */
 .booking-grid .time-cell.is-free:hover:not(:disabled) {
@@ -710,30 +770,7 @@
         grid-row: 1 / 4;
     }
 }
-/* =========================================================
-   GỘP HIỂN THỊ CÁC Ô XÁM LIỀN NHAU
-========================================================= */
 
-/* Bỏ đường viền dọc của ô xám */
-.booking-grid tbody td.slot-wrapper:has(> .time-cell.is-unavailable) {
-    border-right: 0;
-    background: #59635d;
-}
-
-/* Nút xám phủ kín ô */
-.booking-grid tbody td.slot-wrapper > .time-cell.is-unavailable {
-    width: 100%;
-    height: var(--slot-height);
-    background: #59635d;
-    border: 0;
-    box-shadow: none;
-}
-
-/* Chỉ hiện đường phân cách khi ô xám tiếp giáp ô khác trạng thái */
-.booking-grid tbody td.slot-wrapper:has(> .time-cell.is-unavailable)
-:not(:has(+ td.slot-wrapper > .time-cell.is-unavailable)) {
-    border-right: 1px solid var(--line-color);
-}
 /* =========================================================
    TIMELINE TICKS - ĐỒNG NHẤT
 ========================================================= */
@@ -783,10 +820,10 @@
     display: flex;
     align-items: center;
 
-    padding: 8px 8px 8px 22px;
+    padding: 4px 0px 4px 22px;
     text-decoration: none;
 
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
     color: #102018;
 
@@ -828,7 +865,7 @@
 
 /* Khi hover mũi tên dịch chuyển */
 .booking-price-cta:hover .second {
-    margin-right: 45px;
+    margin-right: 15px;
 }
 
 /* Giữ nguyên hiệu ứng 3 mũi tên */
@@ -886,16 +923,16 @@
 /* Mobile */
 @media (max-width: 768px) {
     .booking-schedule .booking-price-cta {
-        padding: 10px 15px;
-        font-size: 12px;
+        padding: 8px 12px;
+        font-size: 13px;
     }
 
     .booking-price-cta .second {
-        margin-left: 15px;
+        margin-left: 10px;
     }
 
     .booking-price-cta:hover .second {
-        margin-right: 20px;
+        margin-right: 10px;
     }
 }
 
@@ -920,4 +957,166 @@
     font-size: 15px;
     line-height: 1.5;
     overflow-wrap: anywhere;
+}
+
+
+
+
+/* =========================================================
+   COMPACT MOBILE TOOLBAR
+========================================================= */
+
+@media (max-width: 768px) {
+
+    /* Bố cục thanh điều khiển */
+    .booking-schedule .booking-toolbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+
+        column-gap: 12px;
+        row-gap: 12px;
+
+        padding: 0 4px;
+        margin: 0 0 14px;
+    }
+
+    /* Các trạng thái nằm bên trái */
+    .booking-schedule .booking-legend {
+        grid-column: 1;
+        grid-row: 1;
+
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+
+        gap: 6px 10px;
+        font-size: 11px;
+        min-width: 0;
+    }
+
+    .booking-schedule .booking-legend > span {
+        gap: 4px;
+        white-space: nowrap;
+    }
+
+    /* Thu nhỏ ô màu trạng thái */
+    .booking-schedule .booking-legend i {
+        width: 11px;
+        height: 11px;
+        flex: 0 0 11px;
+        border-radius: 2px;
+    }
+
+    /* Bảng giá nằm bên phải */
+    .booking-schedule .booking-price-cta {
+        grid-column: 2;
+        grid-row: 1;
+
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        width: max-content;
+        height: 30px;
+
+        margin: 0 4px 0 0;
+        padding: 4px 5px 4px 10px;
+
+        font-size: 13px;
+        font-weight: 600;
+
+        transform: skewX(-15deg);
+        box-shadow: 3px 3px 0 #09180e;
+        margin-left: auto;
+    }
+
+    .booking-schedule .booking-price-cta:hover {
+        box-shadow: 4px 4px 0 #5d9440;
+    }
+
+    /* Giữ hiệu ứng chữ nghiêng ngược */
+    .booking-price-cta .span {
+        transform: skewX(15deg);
+        white-space: nowrap;
+    }
+
+    /* Thu nhỏ phần mũi tên */
+    .booking-schedule .booking-price-cta .second {
+        width: 18px;
+        height: 18px;
+
+        margin-left: 10px;
+        margin-right: 0;
+
+        flex-shrink: 0;
+    }
+
+    .booking-price-cta .second svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    /* Không để hover làm giãn bố cục */
+    .booking-schedule .booking-price-cta:hover .second {
+        margin-right: 0;
+    }
+
+    /* Ngày chơi nằm ở hàng thứ hai */
+    .booking-schedule .booking-date {
+        grid-column: 1 / -1;
+        grid-row: 2;
+
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+
+        width: auto;
+        gap: 8px;
+
+        margin: 0;
+        padding: 0;
+    }
+
+    .booking-schedule .booking-date label {
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    /* Thu nhỏ ô chọn ngày */
+    .booking-schedule .booking-date input {
+        flex: 0 1 140px;
+        width: 140px;
+        min-width: 0;
+        max-width: 100%;
+
+        height: 32px;
+        padding: 0 8px;
+
+        font-size: 13px;
+        border-radius: 5px;
+        color-scheme: dark;
+    }
+
+    .booking-schedule .selection-clear {
+        font-size: 11px;
+        padding: 6px 8px;
+        border-radius: 5px;
+    }
+
+    /* Giảm khoảng trống phía dưới */
+    .booking-schedule {
+        margin-bottom: 15px;
+        padding-bottom: 140px;
+    }
+}
+
+/* Ẩn danh sách lựa chọn nhưng giữ DOM cho JS */
+.booking-schedule #selected-courts[hidden] {
+    display: none !important;
+}
+
+.booking-grid-scroll,
+.booking-grid-scroll * {
+    cursor: default !important;
 }

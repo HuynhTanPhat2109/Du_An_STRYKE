@@ -23,7 +23,7 @@ $profile = $profileOld ?? [
 <section class="container account-page">
     <div class="account-page__intro">
         <p class="eyebrow">STRYKE / Tài khoản / Thông tin cá nhân</p>
-        <h1 class="account-h1">Thông tin cá nhân<?= $isCustomer ? '.' : '' ?></h1>
+        <?php if (!in_array($user['ten_vai_tro'] ?? '', ['QUAN_TRI_TAP_DOAN', 'QUAN_LY_CONG_TY', 'QUAN_LY_CO_SO', 'NHAN_VIEN'], true)): ?><h1 class="account-h1">Thông tin cá nhân<?= $isCustomer ? '.' : '' ?></h1><?php endif; ?>
         <p><?= $isCustomer ? 'Giữ thông tin liên hệ chính xác để các hoạt động trên sân luôn thuận tiện.' : 'Thông tin tài khoản và khu vực làm việc theo vai trò của bạn.' ?></p>
     </div>
     <?php if (!empty($notice)): ?><div class="alert alert--success account-notice" role="status"><?= e($notice) ?></div><?php endif; ?>

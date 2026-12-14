@@ -212,7 +212,7 @@
         updateQuote(items);
 
         // 3. Clear button
-        clearBtn.disabled = !items.length;
+        if (clearBtn) clearBtn.disabled = !items.length;
 
         // 4. Total duration
         var totalMinutes = items.length * 30;
@@ -435,49 +435,172 @@
     /* -------------------------------------------------------
        Clear all selections
     ------------------------------------------------------- */
-    clearBtn.addEventListener('click', function () {
+    clearBtn?.addEventListener('click', function () {
         selected.clear();
         paint();
     });
 
+    
     /* -------------------------------------------------------
-       Scroll shadow
+    Scroll shadow + Drag to scroll
     ------------------------------------------------------- */
     var viewport = root.querySelector('.booking-grid-scroll');
+
     if (viewport) {
+        let isDown = false;
+        let isDragging = false;
+        let startX = 0;
+        let startScroll = 0;
+
         viewport.addEventListener('scroll', function () {
-            viewport.classList.toggle('has-horizontal-offset', viewport.scrollLeft > 0);
+            viewport.classList.toggle(
+                'has-horizontal-offset',
+                viewport.scrollLeft > 0
+            );
         }, { passive: true });
+
+        // Bắt đầu giữ chuột trái
+        viewport.addEventListener('mousedown', function (e) {
+            if (e.button !== 0) return;
+
+            isDown = true;
+            isDragging = false;
+            startX = e.clientX;
+            startScroll = viewport.scrollLeft;
+        });
+
+        // Kéo lịch sang trái hoặc phải
+        window.addEventListener('mousemove', function (e) {
+            if (!isDown) return;
+
+            const distance = e.clientX - startX;
+
+            // Phân biệt kéo lịch và bấm chọn sân
+            if (Math.abs(distance) > 5) {
+                isDragging = true;
+                viewport.classList.add('is-dragging');
+            }
+
+            if (isDragging) {
+                e.preventDefault();
+                viewport.scrollLeft = startScroll - distance;
+            }
+        });
+
+        // Thả chuột
+        window.addEventListener('mouseup', function () {
+            isDown = false;
+            viewport.classList.remove('is-dragging');
+        });
+
+        // Không chọn nhầm slot sau khi kéo
+        viewport.addEventListener('click', function (e) {
+            if (isDragging) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                isDragging = false;
+            }
+        }, true);
+
+        window.addEventListener('blur', function () {
+            isDown = false;
+            isDragging = false;
+            viewport.classList.remove('is-dragging');
+        });
+
+        viewport.addEventListener('dragstart', function (e) {
+            e.preventDefault();
+        });
     }
 
-    /* -------------------------------------------------------
-       Slot count CSS variable
-    ------------------------------------------------------- */
-    root.style.setProperty('--slot-count', String(Number(root.dataset.slotCount) || 36));
 
     /* -------------------------------------------------------
-       Zoom controls
+    Responsive slot size + Zoom slider
     ------------------------------------------------------- */
-    var zoom = 0;
-    var levels = ['zoom-fit', 'zoom-large', 'zoom-largest', 'zoom-detail'];
-    var zoomLabels = ['Fit', '125%', '150%', '200%'];
-    root.classList.add(levels[zoom]);
 
-    var zoomOut = root.querySelector('[data-zoom="-1"]');
-    var zoomIn  = root.querySelector('[data-zoom="1"]');
-    var zoomLevel = document.getElementById('zoom-level');
-    if (zoomOut) zoomOut.disabled = true;
+    const slotCount = Number(root.dataset.slotCount) || 36;
 
-    root.querySelectorAll('[data-zoom]').forEach(function (button) {
-        button.addEventListener('click', function () {
-            root.classList.remove(levels[zoom]);
-            zoom = Math.max(0, Math.min(3, zoom + Number(button.dataset.zoom)));
-            root.classList.add(levels[zoom]);
-            if (zoomLevel) zoomLevel.textContent = zoomLabels[zoom];
-            if (zoomOut) zoomOut.disabled = zoom === 0;
-            if (zoomIn)  zoomIn.disabled  = zoom === 3;
+    root.style.setProperty('--slot-count', String(slotCount));
+
+    const zoomSlider = document.getElementById('zoom-slider');
+
+    // Zoom mặc định theo chiều rộng màn hình
+    function getDefaultZoom() {
+        const width = window.innerWidth;
+
+        if (width <= 768) {
+            return 130; // Điện thoại
+        }
+
+        if (width <= 1600) {
+            return 125; // Laptop
+        }
+
+        return 100; // Màn hình rời
+    }
+
+    let defaultZoom = getDefaultZoom();
+
+    function applyZoom() {
+        if (!viewport || !zoomSlider) return;
+
+        const availableWidth = viewport.clientWidth;
+
+        if (availableWidth <= 0) return;
+
+        const styles = getComputedStyle(root);
+
+        const courtWidth =
+            parseFloat(styles.getPropertyValue('--court-width')) || 70;
+
+        const spacerWidth =
+            parseFloat(styles.getPropertyValue('--spacer-width')) || 28;
+
+        // Tính chiều rộng slot để lịch vừa khung hiển thị
+        const fitSlotSize =
+            (availableWidth - courtWidth - spacerWidth) / slotCount;
+
+        // Không thu nhỏ quá mức gây chồng chữ trên điện thoại
+        const baseSlotSize = Math.max(36, fitSlotSize);
+
+        // Tỷ lệ zoom từ thanh trượt
+        const zoomPercent = Number(zoomSlider.value);
+        const zoomRatio = zoomPercent / 100;
+
+        // Chiều rộng slot sau khi zoom
+        const slotSize = baseSlotSize * zoomRatio;
+
+        root.style.setProperty('--slot-size', `${slotSize}px`);
+    }
+
+    if (viewport && zoomSlider) {
+
+        // Thiết lập zoom mặc định khi mở trang
+        zoomSlider.value = defaultZoom;
+
+        // Cho phép người dùng tự điều chỉnh zoom
+        zoomSlider.addEventListener('input', applyZoom);
+
+        // Tự động điều chỉnh kích thước lịch
+        if (typeof ResizeObserver !== 'undefined') {
+            const resizeObserver = new ResizeObserver(applyZoom);
+            resizeObserver.observe(viewport);
+        }
+
+        // Khi chuyển đổi kích thước màn hình
+        window.addEventListener('resize', function () {
+            const newDefaultZoom = getDefaultZoom();
+
+            if (newDefaultZoom !== defaultZoom) {
+                defaultZoom = newDefaultZoom;
+                zoomSlider.value = defaultZoom;
+            }
+
+            applyZoom();
         });
-    });
+
+        applyZoom();
+    }
 
     /* -------------------------------------------------------
        Init

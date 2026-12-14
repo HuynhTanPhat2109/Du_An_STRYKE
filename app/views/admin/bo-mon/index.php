@@ -1,45 +1,61 @@
 <?php
-$bodyClass = 'page-catalog';
+$listUi = 'modern';
+$formModalId = 'sport-form-modal';
+$deleteModalId = 'sport-delete-modal';
 $listPath = '/admin/bo-mon';
 $listLabel = 'bộ môn';
 $statusLabels = ['HOAT_DONG' => 'Hoạt động', 'NGUNG' => 'Ngừng'];
-$filterFields = [
-    'q' => ['label' => 'Tên bộ môn'],
-    'trang_thai' => ['label' => 'Trạng thái', 'options' => $statusLabels],
+$filterFields = ['q' => ['label' => 'Tên bộ môn'], 'trang_thai' => ['label' => 'Trạng thái', 'options' => ['' => 'Tất cả'] + $statusLabels, 'type' => 'radio']];
+$toolbarOptions = [
+    'liveSearch' => true,
+    'searchPlaceholder' => 'Tìm kiếm…',
+    'sorts' => App\Models\BoMon::SORTS,
+    'create' => ['url' => admin_context_url('/admin/bo-mon/create', $filters), 'label' => 'Thêm bộ môn', 'modal' => $formModalId],
 ];
 ?>
-<section class="container catalog-page catalog-workspace admin-list workspace-page">
-    <nav class="catalog-nav" aria-label="Quản lý danh mục">
-        <a href="<?= e(url('/admin')) ?>">Quản trị</a>
-        <a href="<?= e(url('/admin/bo-mon')) ?>">Bộ môn</a>
-        <a href="<?= e(url('/admin/loai-san')) ?>">Loại sân</a>
-    </nav>
-    <header class="catalog-heading module-heading">
-        <div><p class="eyebrow">STRYKE / Danh mục</p><h1>Bộ môn thể thao</h1><p class="module-subtitle">Danh mục bộ môn và các loại sân liên kết.</p></div>
-        <a class="btn btn--primary" href="<?= e(admin_context_url('/admin/bo-mon/create')) ?>">Thêm bộ môn</a>
-    </header>
-    <?php if (!empty($notice)): ?><p class="alert alert--success" role="status"><?= e($notice) ?></p><?php endif; ?>
+<section class="admin-ui" aria-labelledby="admin-page-title" data-list-search data-list-search-url="<?= e(admin_context_url($listPath, $filters)) ?>">
+    <?php if (!empty($notice)): ?><p class="ui-alert ui-alert--success" role="status"><?= e($notice) ?></p><?php endif; ?>
     <?php require __DIR__ . '/../partials/list-toolbar.php'; ?>
-    <?php $tableLabel = 'Bộ môn thể thao'; $tableTotal = $total; require __DIR__ . '/../partials/list-summary.php'; ?>
-    <div class="catalog-table-wrap" tabindex="0" role="region" aria-label="Danh sách bộ môn">
-        <table class="catalog-table workspace-table">
-            <colgroup><col class="workspace-col-stt"><col class="workspace-col-name"><col><col class="workspace-col-number"><col class="workspace-col-status"><col class="workspace-col-actions"></colgroup>
-            <thead><tr><th class="list-stt" scope="col">STT</th><th scope="col">Tên bộ môn</th><th scope="col">Mô tả</th><th class="workspace-number" scope="col">Số loại sân</th><th class="workspace-number" scope="col">Trạng thái</th><th class="workspace-number" scope="col">Thao tác</th></tr></thead>
-            <tbody>
-            <?php foreach ($items as $index => $row): ?>
-                <tr>
-                    <td class="list-stt" data-label="STT"><?= e(($page - 1) * $filters['per_page'] + $index + 1) ?></td>
-                    <th scope="row"><?= e($row['ten_bo_mon']) ?></th>
-                    <td data-label="Mô tả"><?= e($row['mo_ta'] ?? '—') ?></td>
-                    <td class="workspace-number" data-label="Số loại sân"><?= e($row['so_loai_san']) ?></td>
-                    <td class="workspace-number" data-label="Trạng thái"><span class="catalog-status" data-status="<?= e($row['trang_thai']) ?>"><?= $row['trang_thai'] === 'HOAT_DONG' ? 'Hoạt động' : 'Ngừng' ?></span></td>
-                    <td class="workspace-number" data-label="Thao tác"><?php $recordId = $row['ma_bo_mon']; require __DIR__ . '/../partials/list-actions.php'; ?></td>
-                </tr>
-            <?php endforeach; ?>
-            <?php if (!$items): ?><tr><td colspan="6">Không tìm thấy bộ môn phù hợp. Hãy thay đổi bộ lọc hoặc thêm bộ môn.</td></tr><?php endif; ?>
-            </tbody>
-        </table>
-    </div>
-    <?php require __DIR__ . '/../partials/pagination.php'; ?>
+    <section class="ui-list" aria-label="Danh sách bộ môn">
+        <p class="ui-list-search-status" data-list-search-status role="status" hidden></p>
+        <div class="ui-table-scroll" tabindex="0" role="region" aria-label="Bảng bộ môn">
+            <table class="ui-table">
+                <thead>
+                    <tr>
+                        <th scope="col" class="ui-col-index">STT</th>
+                        <th scope="col">Tên bộ môn</th>
+                        <th scope="col">Mô tả</th>
+                        <th scope="col" class="ui-cell-number">Số loại sân</th>
+                        <th scope="col" class="ui-cell-status">Trạng thái</th>
+                        <th scope="col" class="ui-cell-actions">
+                            <span class="ui-sr-only">Thao tác</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody data-list-search-region="rows">
+                <?php foreach ($items as $index => $row): ?>
+                    <tr>
+                        <td class="ui-col-index"><?= ($page - 1) * $filters['per_page'] + $index + 1 ?></td>
+                        <th scope="row" class="ui-cell-name"><?= e($row['ten_bo_mon']) ?></th>
+                        <td class="ui-cell-description"><?= e($row['mo_ta'] ?: '—') ?></td>
+                        <td class="ui-cell-number"><?= (int) $row['so_loai_san'] ?></td>
+                        <td class="ui-cell-status">
+                            <?php
+                            $badgeStatus = $row['trang_thai'];
+                            require __DIR__ . '/../partials/status-badge.php';
+                            ?>
+                        </td>
+                        <td class="ui-cell-actions"><?php $recordId = $row['ma_bo_mon']; require __DIR__ . '/../partials/list-actions.php'; ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$items): ?><tr><td colspan="6"><div class="ui-empty"><strong><?= $filters['q'] !== '' || $filters['trang_thai'] !== '' ? 'Không tìm thấy bộ môn phù hợp' : 'Chưa có bộ môn' ?></strong><p>Thay đổi bộ lọc hoặc thêm bộ môn để bắt đầu quản lý.</p></div></td></tr><?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php require __DIR__ . '/../partials/pagination.php'; ?>
+    </section>
 </section>
-
+<?php if (empty($listFragment)): ?>
+<?php $formModalSize = "medium"; require __DIR__ . "/../partials/form-modal.php"; ?>
+<?php require __DIR__ . '/../partials/delete-modal.php'; ?>
+<?php endif; ?>

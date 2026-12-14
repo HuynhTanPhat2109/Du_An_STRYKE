@@ -9,7 +9,8 @@ $pdo = baselineConnection(false);
 $schema = 'stryke_upgrade_' . bin2hex(random_bytes(6));
 $pdo->exec("CREATE DATABASE $schema CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
 $pdo->exec('USE ' . $schema);
-baselineSchema($pdo);
+$expanded = file_get_contents(dirname(__DIR__) . '/database/quanly_chuoi_san_the_thao.sql');
+baselineSchema($pdo, explode('-- PRE-GIS: EXPAND', $expanded)[0]);
 $fixture = baselinePristineFixture($pdo);
 $legacy = $fixture['bookings']['legacy'];
 $paid = $fixture['bookings']['paid'];
@@ -36,7 +37,12 @@ foreach ($ddl as $sql) {
     $pdo->exec($sql);
 }
 $before = $pdo->query("SELECT ma_dat_san, trang_thai_dat_san, tong_tien_tam_tinh FROM dat_san ORDER BY ma_dat_san")->fetchAll();
-foreach (glob(dirname(__DIR__) . '/database/migrations/*.sql') as $file) {
+$predecessors = [
+    '20261023_co_so_address_image.sql', '20261023_co_so_logo.sql', '20261031_booking_request_key.sql',
+    '20261101_tai_khoan_ngan_hang_co_so.sql', '20261102_hoa_don_fields.sql', '20261105_manual_receipt_confirmation.sql',
+];
+foreach ($predecessors as $name) {
+    $file = dirname(__DIR__) . '/database/migrations/' . $name;
     baselineSqlScript($pdo, file_get_contents($file));
     baselineAssert(true, 'applies ' . basename($file) . ' on reconstructed predecessor');
 }

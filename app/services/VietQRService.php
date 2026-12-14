@@ -106,7 +106,7 @@ final class VietQRService
 
         $query = http_build_query([
             'amount' => $cleanAmount,
-            'addInfo' => $cleanDesc,
+            'addInfo' => $cleanDesc === '' ? null : $cleanDesc,
             'accountName' => $cleanName,
         ]);
 
@@ -143,20 +143,70 @@ final class VietQRService
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => 8,
-            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_MAXFILESIZE => 2 * 1024 * 1024,
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_USERAGENT => 'Mozilla/5.0 (compatible; STRYKE/1.0)',
         ]);
         $result = curl_exec($ch);
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $redirect = curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+        // VietQR redirects PNG URLs to its SVG endpoint. Follow only this exact image,
+        // retaining the generated account, amount and query and never leaving HTTPS.
+        $svgUrl = preg_replace('~\.png\?~', '.svg?', $url, 1);
+        if (in_array($httpCode, [301, 302, 307, 308], true) && $redirect === $svgUrl) {
+            curl_setopt($ch, CURLOPT_URL, $svgUrl);
+            $result = curl_exec($ch);
+            $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        }
+        if (curl_errno($ch) !== 0 || $httpCode !== 200) {
+            error_log('VietQR fetch failed; curl=' . curl_errno($ch) . '; http=' . $httpCode);
+        }
 
-        if ($httpCode === 200 && is_string($result) && strlen($result) > 100) {
+        if ($httpCode === 200 && is_string($result) && self::imageMime($result) !== null) {
             @file_put_contents($cacheFile, $result);
             return $result;
         }
 
         return null;
+    }
+
+    public static function imageMime(string $bytes): ?string
+    {
+        if ($bytes === '' || strlen($bytes) > 2 * 1024 * 1024) return null;
+        $mime = @getimagesizefromstring($bytes)['mime'] ?? null;
+        if (in_array($mime, ['image/png', 'image/jpeg', 'image/webp'], true)) return $mime;
+
+        $svg = new \DOMDocument();
+        if (!@$svg->loadXML($bytes, LIBXML_NONET) || $svg->doctype !== null
+            || $svg->documentElement?->localName !== 'svg' || $svg->documentElement->namespaceURI !== 'http://www.w3.org/2000/svg') {
+            return null;
+        }
+
+        // Permit static drawing elements only, including inline raster logos.
+        // This also protects SVG attachments opened locally without HTTP headers.
+        $elements = ['svg', 'g', 'defs', 'title', 'desc', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon',
+            'path', 'text', 'tspan', 'clipPath', 'mask', 'linearGradient', 'radialGradient', 'stop', 'pattern', 'symbol', 'use', 'image'];
+        $xpath = new \DOMXPath($svg);
+        if ($xpath->query('//processing-instruction()')->length > 0) return null;
+        foreach ($svg->getElementsByTagName('*') as $element) {
+            if ($element->namespaceURI !== 'http://www.w3.org/2000/svg' || !in_array($element->localName, $elements, true)) return null;
+            foreach ($element->attributes as $attribute) {
+                $name = strtolower($attribute->localName);
+                $value = trim($attribute->value);
+                if (str_starts_with($name, 'on') || $name === 'base') return null;
+                if ($name === 'href') {
+                    if (preg_match('/\A#[A-Za-z0-9_.:-]+\z/', $value)) continue;
+                    if ($element->localName === 'image' && preg_match('~\Adata:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+\z~', $value)) continue;
+                    return null;
+                }
+                if ($attribute->namespaceURI !== null || str_contains($value, '\\') || str_contains($value, '@')) return null;
+                if (preg_match('/url\s*\(/i', $value) && !preg_match('/\Aurl\(#[A-Za-z0-9_.:-]+\)\z/i', $value)) return null;
+                if ($name === 'style' && !preg_match('/\A[\w .,%:#;()\-]*\z/', $value)) return null;
+            }
+        }
+        return 'image/svg+xml';
     }
 
     /**

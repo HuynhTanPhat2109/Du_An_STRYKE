@@ -34,43 +34,40 @@ final class ReceiptImage
         }
 
         $tmp = $file['tmp_name'] ?? null;
+        if (in_array($file['error'] ?? null, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+            throw new ValidationException(['bien_lai' => 'Ảnh vượt giới hạn tải lên của máy chủ hoặc biểu mẫu. Tối đa 5 MB.']);
+        }
         if (($file['error'] ?? null) !== UPLOAD_ERR_OK || !is_string($tmp) || !is_uploaded_file($tmp)) {
             throw new ValidationException(['bien_lai' => 'File tải lên bị lỗi hoặc không hợp lệ.']);
         }
 
-        // Giới hạn 5 MB
-        if ($bookingId < 1 || filesize($tmp) === false || filesize($tmp) < 1 || filesize($tmp) > 5 * 1024 * 1024) {
-            throw new ValidationException(['bien_lai' => 'Kích thước ảnh biên lai không được vượt quá 5 MB.']);
+        if (filesize($tmp) > 5 * 1024 * 1024) {
+            throw new ValidationException(['bien_lai' => 'Ảnh vượt dung lượng tối đa 5 MB.']);
         }
-
-        $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        $mime = $finfo->file($tmp);
-        $ext = self::ALLOWED_MIMES[$mime] ?? null;
-
-        if (!$ext) {
-            throw new ValidationException(['bien_lai' => 'Định dạng ảnh không được hỗ trợ. Vui lòng chọn ảnh JPG, PNG hoặc WebP.']);
+        if (!class_exists(\finfo::class) || !function_exists('imagecreatefromstring')) {
+            error_log('Receipt upload requires PHP fileinfo and GD; sapi=' . PHP_SAPI);
+            throw new ValidationException(['bien_lai' => 'Máy chủ chưa bật bộ kiểm tra ảnh fileinfo/GD. Vui lòng liên hệ cơ sở để được hỗ trợ.']);
         }
-
-        $imageSize = @getimagesize($tmp);
-        if (!$imageSize || ($imageSize['mime'] ?? '') !== $mime || $imageSize[0] > 12000
-            || $imageSize[1] > 12000 || $imageSize[0] * $imageSize[1] > 16000000) {
-            throw new ValidationException(['bien_lai' => 'File tải lên không phải là định dạng hình ảnh hợp lệ.']);
+        $ext = UploadedImage::extension($tmp, 5 * 1024 * 1024, 12000, 16000000);
+        if ($bookingId < 1 || $ext === null) {
+            throw new ValidationException(['bien_lai' => 'Vui lòng chọn ảnh JPG, PNG hoặc WebP hợp lệ, tối đa 5 MB.']);
         }
 
         $storageRoot ??= dirname(__DIR__, 2) . '/storage';
         $targetDir = $storageRoot . '/' . self::UPLOAD_SUBDIR;
+        clearstatcache(true, $targetDir);
         if (!is_dir($targetDir)) {
             @mkdir($targetDir, 0700, true);
         }
+        $targetDir = self::directory($storageRoot, self::UPLOAD_SUBDIR);
 
         $filename = sprintf('receipt_%d_%s.%s', $bookingId, bin2hex(random_bytes(8)), $ext);
         $relativePath = self::UPLOAD_SUBDIR . '/' . $filename;
-        $absolutePath = $storageRoot . '/' . $relativePath;
-
-        if (!move_uploaded_file($tmp, $absolutePath)) {
+        if ($targetDir === null || !UploadedImage::store($tmp, $targetDir . DIRECTORY_SEPARATOR . $filename)) {
+            error_log($targetDir === null ? 'Receipt storage directory is unavailable.' : 'Receipt file could not be written.');
             throw new ValidationException(['bien_lai' => 'Không thể lưu file ảnh biên lai. Vui lòng thử lại.']);
         }
-        @chmod($absolutePath, 0600);
+        @chmod($targetDir . DIRECTORY_SEPARATOR . $filename, 0600);
 
         return $relativePath;
     }
@@ -111,12 +108,44 @@ final class ReceiptImage
     public static function file(string $path, int $bookingId, ?string $storageRoot = null): ?array
     {
         if (!self::validPath($path) || !str_starts_with(basename($path), 'receipt_' . $bookingId . '_')) return null;
-        $root = str_starts_with($path, 'uploads/') ? dirname(__DIR__, 2) . '/public' : ($storageRoot ?? dirname(__DIR__, 2) . '/storage');
-        $absolute = $root . '/' . $path;
-        if (!is_file($absolute) || is_link($absolute)) return null;
+        $name = basename($path);
+        $storageRoot ??= dirname(__DIR__, 2) . '/storage';
+        $absolute = self::existingFile(self::directory($storageRoot, self::UPLOAD_SUBDIR), $name);
+        if ($absolute === null && str_starts_with($path, 'uploads/')) {
+            $absolute = self::existingFile(self::directory(dirname(__DIR__, 2) . '/public', 'uploads/receipts'), $name);
+        }
+        if ($absolute === null) return null;
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($absolute);
-        if (!isset(self::ALLOWED_MIMES[$mime]) || !@getimagesize($absolute)) return null;
+        $size = @getimagesize($absolute);
+        if (!isset(self::ALLOWED_MIMES[$mime]) || !$size || $size['mime'] !== $mime
+            || pathinfo($absolute, PATHINFO_EXTENSION) !== self::ALLOWED_MIMES[$mime]) return null;
         return ['path' => $path, 'absolute' => $absolute, 'mime' => $mime];
+    }
+
+    public static function removeStored(string $path, ?string $storageRoot = null): void
+    {
+        if (!self::validPath($path) || !str_starts_with($path, self::UPLOAD_SUBDIR . '/')) return;
+        $directory = self::directory($storageRoot ?? dirname(__DIR__, 2) . '/storage', self::UPLOAD_SUBDIR);
+        $absolute = self::existingFile($directory, basename($path));
+        if ($absolute !== null && !@unlink($absolute)) error_log('Could not remove a rolled-back receipt.');
+    }
+
+    private static function directory(string $root, string $subdirectory): ?string
+    {
+        $root = realpath($root);
+        if ($root === false) return null;
+        $root = str_replace('\\', '/', $root);
+        $expected = $root . '/' . $subdirectory;
+        clearstatcache(true, $expected);
+        $resolved = realpath($expected);
+        return $resolved !== false && is_dir($resolved) && str_replace('\\', '/', $resolved) === $expected ? $resolved : null;
+    }
+
+    private static function existingFile(?string $directory, string $name): ?string
+    {
+        if ($directory === null) return null;
+        $path = $directory . DIRECTORY_SEPARATOR . $name;
+        return !is_link($path) && is_file($path) && realpath($path) === $path ? $path : null;
     }
 
     /**

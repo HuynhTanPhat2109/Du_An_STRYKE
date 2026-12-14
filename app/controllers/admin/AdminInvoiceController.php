@@ -44,6 +44,7 @@ final class AdminInvoiceController extends Controller
             'user' => $user,
             'scope' => $scope,
             'filters' => $data['filters'],
+            'amountBounds' => $this->model->amountBounds($scope),
             'facilities' => $facilities,
             'items' => $data['items'],
             'total' => $data['total'],
@@ -95,7 +96,16 @@ final class AdminInvoiceController extends Controller
         $error = $_SESSION['invoice_error'] ?? null;
         unset($_SESSION['invoice_notice'], $_SESSION['invoice_error']);
 
+        $listUrl = url('/admin/invoices');
+        if (is_array($_GET['list'] ?? null)) {
+            try {
+                $listUrl .= '&' . http_build_query($this->service->validateFilters($_GET['list'], $scope));
+            } catch (HttpException $exception) {
+                if ($exception->status !== 422) throw $exception;
+            }
+        }
         $this->render('admin/invoices/show', [
+            'listUrl' => $listUrl,
             'title' => "Hóa đơn #{$invoice['so_hoa_don']}",
             'user' => $user,
             'scope' => $scope,

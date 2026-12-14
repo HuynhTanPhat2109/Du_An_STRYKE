@@ -16,6 +16,8 @@ use Core\HttpException;
 
 final class SanController extends Controller
 {
+    use AdminListPanels;
+
     private Application $app;
 
     public function __construct(Application $app)
@@ -26,7 +28,7 @@ final class SanController extends Controller
     public function index(): void
     {
         $filters = AdminListService::filters($_GET, ['ma_co_so', 'ma_loai_san'],
-            ['trang_thai' => ['HOAT_DONG', 'BAO_TRI', 'TAM_NGUNG']]);
+            ['trang_thai' => ['HOAT_DONG', 'BAO_TRI', 'TAM_NGUNG'], 'sort' => array_keys(AdminListService::CATALOG_SORTS)]);
         $scope = $this->scope();
         if ($filters['ma_co_so'] !== '') {
             $facility = (new CoSo($this->app->pdo()))->find((int) $filters['ma_co_so']);
@@ -34,9 +36,9 @@ final class SanController extends Controller
             FacilityScope::check($facility, $scope);
         }
         $result = (new San($this->app->pdo()))->page($filters, $scope);
-        if ($result['page'] !== $filters['page']) admin_list_redirect($this->listPath(), array_replace($filters, ['page' => $result['page']]));
+        if (!$this->wantsListFragment() && $result['page'] !== $filters['page']) admin_list_redirect($this->listPath(), array_replace($filters, ['page' => $result['page']]));
         $notice = $_SESSION['facility_notice'] ?? null;
-        unset($_SESSION['facility_notice']);
+        if (!$this->wantsListFragment()) unset($_SESSION['facility_notice']);
         $this->page('admin/san/index', $result + [
             'title' => 'Quản lý sân', 'filters' => $filters, 'notice' => $notice,
             'facilities' => (new CoSo($this->app->pdo()))->all($scope), 'types' => (new LoaiSan($this->app->pdo()))->all(),
@@ -72,7 +74,7 @@ final class SanController extends Controller
         try {
             (new SanService($this->app->pdo(), $this->scope()))->save($_POST, $id);
             $_SESSION['facility_notice'] = 'Đã lưu sân.';
-            admin_list_redirect($this->listPath());
+            $this->returnAfterPanelSave($this->listPath());
         } catch (ValidationException $e) {
             $old = [];
             foreach (['ma_co_so', 'ma_loai_san', 'ten_san', 'vi_tri', 'mo_ta', 'trang_thai'] as $field) {
@@ -116,7 +118,7 @@ final class SanController extends Controller
         try {
             (new SanService($this->app->pdo(), $this->scope()))->delete($id);
             $_SESSION['facility_notice'] = 'Đã xóa sân.';
-            admin_list_redirect($this->listPath());
+            $this->returnAfterPanelSave($this->listPath());
         } catch (HttpException $e) {
             if ($e->status !== 409) {
                 throw $e;
@@ -164,7 +166,7 @@ final class SanController extends Controller
     private function page(string $view, array $data, int $status = 200): void
     {
         $scope = $this->scope();
-        parent::render($view, $data + [
+        $this->renderPanel($view, $data + [
             'managementRoot' => FacilityScope::root($scope), 'managementScope' => $scope,
             'canWrite' => $scope['role'] !== 'NHAN_VIEN',
             'canCreate' => $scope['role'] !== 'NHAN_VIEN',

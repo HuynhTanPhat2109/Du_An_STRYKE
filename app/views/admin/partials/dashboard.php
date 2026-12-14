@@ -10,8 +10,9 @@ $money = static fn($amount) => DashboardService::money((string) $amount);
 $statusLabels = ['CHO_XAC_NHAN' => 'Chờ xác nhận', 'CHO_THANH_TOAN' => 'Chờ thanh toán', 'DA_XAC_NHAN' => 'Đã xác nhận', 'HOAN_THANH' => 'Hoàn thành', 'DA_HUY' => 'Đã hủy', 'HET_HAN' => 'Hết hạn'];
 $paymentLabels = ['THANH_CONG' => 'Thành công', 'CHO_THANH_TOAN' => 'Chờ thanh toán', 'CAN_DOI_SOAT' => 'Cần đối soát', 'HUY' => 'Đã hủy', 'HET_HAN' => 'Hết hạn'];
 ?>
+<?php $workspaceTitle = $dashboardTitle; ?>
 <section class="container catalog-page catalog-workspace workspace-page dashboard-page" data-dashboard>
-    <header class="catalog-heading module-heading dashboard-heading"><div><p class="eyebrow">STRYKE / BÁO CÁO VẬN HÀNH</p><h1><?= e($dashboardTitle) ?></h1><p>Xin chào, <strong><?= e($user['ten_nhan_vien'] ?? $user['ten_dang_nhap']) ?></strong>. Theo dõi doanh thu và hoạt động trong phạm vi của bạn.</p></div><span class="dashboard-live"><span aria-hidden="true"></span> Dữ liệu từ hệ thống</span></header>
+    <header class="catalog-heading module-heading dashboard-heading"><div><p class="eyebrow">STRYKE / BÁO CÁO VẬN HÀNH</p><p>Xin chào, <strong><?= e($user['ten_nhan_vien'] ?? $user['ten_dang_nhap']) ?></strong>. Theo dõi doanh thu và hoạt động trong phạm vi của bạn.</p></div><span class="dashboard-live"><span aria-hidden="true"></span> Dữ liệu từ hệ thống</span></header>
     <?php if (!empty($dashboardError)): ?><div class="dashboard-card dashboard-error" role="alert"><h2>Chưa thể tải Dashboard</h2><p><?= e($dashboardError) ?></p><a class="btn btn--outline" href="<?= e(url($dashboardHome)) ?>">Thử lại</a></div><?php return; endif; ?>
     <?php $f = $dashboard['filters']; $scope = $dashboard['scope']; $totals = $dashboard['totals']; $states = $dashboard['states']; $assets = $dashboard['assets']; ?>
     <?php if ($revenuePage): ?>

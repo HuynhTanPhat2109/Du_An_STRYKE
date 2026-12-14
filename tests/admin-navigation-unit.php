@@ -18,7 +18,7 @@ function navigationQuery(string $url): array
 }
 $lists = array_map(static fn($slug) => '/admin/' . $slug, ['bo-mon', 'loai-san', 'co-so', 'san', 'bang-gia', 'dich-vu']);
 foreach (['/company', '/facility', '/staff'] as $root) {
-    foreach (['co-so', 'san', 'bang-gia'] as $slug) $lists[] = $root . '/' . $slug;
+    foreach (['co-so', 'san', 'bang-gia', 'dich-vu'] as $slug) $lists[] = $root . '/' . $slug;
 }
 foreach ($lists as $list) {
     $slug = $list;
@@ -26,7 +26,8 @@ foreach ($lists as $list) {
     $_GET = ['route' => $list] + array_map('strval', $filters);
     $return = admin_context_url($list);
     navigationCheck(navigationQuery($return) === ['route' => $list, 'q' => $filters['q'], 'per_page' => '20', 'page' => '2'], "$slug preserves search/page/size");
-    foreach (['show', 'edit', 'delete', 'status', 'update', 'store'] as $action) {
+    $firstAction = $list === '/admin/bo-mon' ? 'create' : 'show';
+    foreach ([$firstAction, 'edit', 'delete', 'status', 'update', 'store'] as $action) {
         $link = navigationQuery(admin_context_url($list . '/' . $action));
         navigationCheck($link['route'] === $list . '/' . $action && $link['return_to'] === $return, "$slug $action preserves return URL");
     }
@@ -54,7 +55,7 @@ $service = navigationQuery(admin_context_url('/admin/dich-vu', $filters));
 foreach ($filters as $key => $value) navigationCheck(($service[$key] ?? null) === (string) $value, 'combined service filter ' . $key);
 $pricing = navigationQuery(admin_context_url('/admin/bang-gia', ['page' => 2, 'ma_co_so' => '1', 'ma_loai_san' => '2', 'loai_ngay' => 'CUOI_TUAN', 'trang_thai' => 'DANG_AP_DUNG']));
 navigationCheck($pricing['loai_ngay'] === 'CUOI_TUAN' && $pricing['ma_loai_san'] === '2' && $pricing['page'] === '2', 'pricing combined filters retained');
-foreach (['/facility/bank', '/company/dich-vu', '/login', '/booking/wait'] as $path) {
+foreach (['/facility/bank', '/login', '/booking/wait'] as $path) {
     navigationCheck(admin_context_url($path, $filters) === url($path), 'unrelated navigation unchanged: ' . $path);
 }
 

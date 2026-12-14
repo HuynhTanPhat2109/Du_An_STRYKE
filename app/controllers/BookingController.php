@@ -203,7 +203,7 @@ final class BookingController extends Controller
                         $bankAccount['ma_bin'],
                         $bankAccount['so_tai_khoan'],
                         $payment['so_tien'],
-                        $payment['ma_tham_chieu'],
+                        '',
                         $bankAccount['ten_chu_tai_khoan']
                     );
                 }
@@ -273,6 +273,10 @@ final class BookingController extends Controller
         }
 
         $isConfirmedBooking = $confirmed && !$isReconcile;
+        $serviceStatement = $this->app->pdo()->prepare('SELECT ten_dich_vu_snapshot, don_vi_tinh_snapshot, so_luong
+            FROM chi_tiet_dich_vu_dat WHERE ma_dat_san=? ORDER BY ma_chi_tiet_dv');
+        $serviceStatement->execute([(int)$id]);
+        $booking['service_lines'] = $serviceStatement->fetchAll(\PDO::FETCH_ASSOC);
         $isReceiptWait = $receiptSubmitted && !$isReconcile
             && in_array($booking['trang_thai_dat_san'], ['CHO_THANH_TOAN', 'CHO_XAC_NHAN'], true)
             && in_array($payment['trang_thai'] ?? '', ['CHO_THANH_TOAN', 'CHO_XAC_NHAN'], true)

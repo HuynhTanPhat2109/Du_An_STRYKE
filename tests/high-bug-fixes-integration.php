@@ -89,13 +89,13 @@ try {
         $insert('chi_tiet_dat_san', ['ma_dat_san' => $id, 'ma_san' => $court, 'ten_san_snapshot' => 'Test court', 'ngay_choi' => $date, 'gio_bat_dau' => '08:00', 'gio_ket_thuc' => '09:00', 'don_gia' => 100000, 'thanh_tien' => 100000]);
         $facilities = new App\Models\CoSo($pdo);
         $courts = new App\Models\San($pdo);
-        foreach ([['CHO_XAC_NHAN', -86400, true], ['CHO_THANH_TOAN', 360, true], ['CHO_THANH_TOAN', -60, false], ['DA_XAC_NHAN', -86400, true], ['HOAN_THANH', -86400, false], ['DA_HUY', -60, false], ['HET_HAN', -60, false]] as [$state, $seconds, $expected]) {
+        foreach ([['CHO_XAC_NHAN', -86400, false], ['CHO_XAC_NHAN', 360, true], ['CHO_THANH_TOAN', 360, true], ['CHO_THANH_TOAN', -60, false], ['DA_XAC_NHAN', -86400, true], ['HOAN_THANH', -86400, false], ['DA_HUY', -60, false], ['HET_HAN', -60, false]] as [$state, $seconds, $expected]) {
             $pdo->prepare('UPDATE dat_san SET trang_thai_dat_san=?,bat_dau_giu_san_luc=?,het_han_giu_san_luc=? WHERE ma_dat_san=?')->execute([$state, date('Y-m-d H:i:s', time() + $seconds - 360), date('Y-m-d H:i:s', time() + $seconds), $id]);
             $before = $pdo->query("SELECT * FROM dat_san WHERE ma_dat_san=$id")->fetch();
             $check(($facilities->activeBookings($facility) > 0) === $expected && ($courts->related($court)['booking_hieu_luc'] > 0) === $expected, 'BUG-001', "$state/$seconds future resource guards");
             $check($pdo->query("SELECT * FROM dat_san WHERE ma_dat_san=$id")->fetch() === $before, 'BUG-001', "$state read guards never mutate booking");
         }
-        $pdo->exec("UPDATE dat_san SET trang_thai_dat_san='CHO_XAC_NHAN' WHERE ma_dat_san=$id");
+        $pdo->exec("UPDATE dat_san SET trang_thai_dat_san='CHO_XAC_NHAN',bat_dau_giu_san_luc=NOW(),het_han_giu_san_luc=NOW()+INTERVAL 6 MINUTE WHERE ma_dat_san=$id");
         $facilityForm = ['ma_cong_ty' => (string) $company, 'ten_co_so' => 'High bug test', 'dia_chi' => 'Test only', 'gio_mo_cua' => '10:00', 'gio_dong_cua' => '23:00', 'trang_thai' => 'HOAT_DONG'];
         $courtForm = ['ma_co_so' => (string) $facility, 'ma_loai_san' => (string) $type, 'ten_san' => 'Test court', 'trang_thai' => 'TAM_NGUNG'];
         $check($mustReject(fn() => (new App\Services\CoSoService($pdo))->save($facilityForm, $facility), 'gio_dong_cua'), 'BUG-001', 'reject changed facility hours conflicting with aged review');
@@ -105,6 +105,7 @@ try {
         (new App\Services\CoSoService($pdo))->save(array_replace($facilityForm, ['gio_mo_cua' => '06:00']), $facility);
         $check($facilities->find($facility)['gio_mo_cua'] === '06:00:00', 'BUG-001', 'nonconflicting facility hours still editable');
         $pdo->exec("UPDATE co_so SET gio_mo_cua='05:00' WHERE ma_co_so=$facility");
+        $pdo->exec("UPDATE dat_san SET bat_dau_giu_san_luc=NOW()-INTERVAL 7 MINUTE,het_han_giu_san_luc=NOW()-INTERVAL 1 MINUTE WHERE ma_dat_san=$id");
         foreach (['HET_HAN', 'DA_HUY', 'CHO_THANH_TOAN'] as $state) {
             $pdo->prepare('UPDATE dat_san SET trang_thai_dat_san=? WHERE ma_dat_san=?')->execute([$state, $id]);
             (new App\Services\SanService($pdo))->save($courtForm, $court);
@@ -177,7 +178,7 @@ try {
         $check($http('/login', ['_token' => $csrf, 'username' => 'highfixuser', 'password' => 'Testpass1!'])['status'] === 303, 'BUG-004', 'real customer login on isolated database');
         $csrf = $token($http('/account'));
         $png = $directory . '/proof.png';
-        file_put_contents($png, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='));
+        file_put_contents($png, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAC0lEQVQImWNgQAYAAA4AAbGa6gYAAAAASUVORK5CYII='));
         $deadline = $bookingService->inspect($hold, $customer)['het_han_giu_san_luc'];
         $check($http('/booking/receipt', ['id' => $hold, 'bien_lai' => new CURLFile($png)])['status'] === 403, 'BUG-004', 'upload still enforces CSRF');
         $oldFiles = glob($root . '/storage/receipts/receipt_' . $hold . '_*') ?: [];
@@ -193,17 +194,14 @@ try {
         $check($bookingService->inspect($hold, $customer)['het_han_giu_san_luc'] === $deadline, 'BUG-004', 'upload never resets six-minute deadline');
         $http('/booking/receipt', ['id' => $hold, '_token' => $csrf, 'bien_lai' => new CURLFile($png, 'image/png', 'proof.png')]);
         $check($paymentModel->findByBookingId($hold)['anh_minh_chung'] === $payment['anh_minh_chung'], 'BUG-004', 'duplicate upload preserves accepted receipt');
-        $pdo->exec("UPDATE dat_san SET bat_dau_giu_san_luc=NOW()-INTERVAL 1 DAY,het_han_giu_san_luc=NOW()-INTERVAL 1 DAY+INTERVAL 6 MINUTE WHERE ma_dat_san=$hold");
-        (new App\Models\Booking($pdo))->expire($hold);
-        $check($bookingService->inspect($hold, $customer)['trang_thai_dat_san'] === 'CHO_XAC_NHAN' && (new App\Models\Booking($pdo))->reserved($service, date('Y-m-d H:i:s')) === 2, 'BUG-004', 'one-day review survives expiry and keeps inventory reservation');
         try { $bookingService->quote($selection); $blocked = false; } catch (Core\HttpException $e) { $blocked = $e->status === 409; }
-        $check($blocked, 'BUG-004', 'one-day review still blocks another booking');
+        $check($blocked, 'BUG-004', 'live receipt review still blocks another booking');
         $actor = (new App\Services\AccountService($pdo))->create('highfixroot', 'Testpass1!', 'QUAN_TRI_TAP_DOAN');
         $user = ['ma_tai_khoan' => $actor, 'ten_vai_tro' => 'QUAN_TRI_TAP_DOAN', 'trang_thai' => 'HOAT_DONG'];
-        (new App\Services\BookingManagementService($pdo))->confirmReceiptPayment($hold, $user);
+        (new App\Services\BookingManagementService($pdo))->confirmReceiptPayment($hold, $user, null, 'BANK-HIGH-1', '100000');
         $check($bookingService->inspect($hold, $customer)['trang_thai_dat_san'] === 'DA_XAC_NHAN' && $paymentModel->findByBookingId($hold)['trang_thai'] === 'THANH_CONG', 'BUG-003', 'existing manual approval still confirms correct booking/payment');
         $check((new App\Models\HoaDon($pdo))->existsByBookingId($hold) && (int) $pdo->query("SELECT so_luong_ton FROM dich_vu WHERE ma_dich_vu=$service")->fetchColumn() === 1, 'BUG-003', 'approval creates invoice and deducts held stock once');
-        try { (new App\Services\BookingManagementService($pdo))->confirmReceiptPayment($hold, $user); $again = false; }
+        try { (new App\Services\BookingManagementService($pdo))->confirmReceiptPayment($hold, $user, null, 'BANK-HIGH-1', '100000'); $again = false; }
         catch (Core\HttpException $e) { $again = $e->status === 409; }
         $check($again && (int) $pdo->query("SELECT so_luong_ton FROM dich_vu WHERE ma_dich_vu=$service")->fetchColumn() === 1, 'BUG-003', 'duplicate approval cannot create invoice or deduct stock again');
         $late = $makeBooking('CHO_THANH_TOAN');

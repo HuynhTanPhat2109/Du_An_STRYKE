@@ -8,11 +8,11 @@ $isDefault = isset($old['la_mac_dinh']) ? !empty($old['la_mac_dinh']) : (!empty(
 $status = $isEdit ? $item['trang_thai'] : ($old['trang_thai'] ?? 'HOAT_DONG');
 $formAction = $isEdit ? url('/facility/bank/update') : url('/facility/bank/store');
 ?>
+<?php $workspaceTitle = $isEdit ? 'Chỉnh sửa tài khoản ngân hàng' : 'Thêm tài khoản ngân hàng nhận tiền'; ?>
 <section class="container catalog-page catalog-workspace workspace-page bank-page bank-form-page">
     <header class="catalog-heading module-heading">
         <div>
             <p class="eyebrow">STRYKE / <?= e($facility['ten_co_so']) ?></p>
-            <h1><?= $isEdit ? 'Chỉnh sửa tài khoản ngân hàng' : 'Thêm tài khoản ngân hàng nhận tiền' ?></h1>
             <p class="module-subtitle">Thông tin thụ hưởng dùng để nhận thanh toán tại cơ sở.</p>
         </div>
         <a class="btn btn--outline admin-back-link" href="<?= e(url('/facility/bank') . '&facility_id=' . $facilityId) ?>">

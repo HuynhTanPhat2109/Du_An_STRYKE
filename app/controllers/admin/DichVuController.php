@@ -8,6 +8,8 @@ use Core\{Application, Controller, HttpException};
 
 final class DichVuController extends Controller
 {
+    use AdminListPanels;
+
     public function __construct(private Application $app) {}
 
     private function context(): array
@@ -25,10 +27,10 @@ final class DichVuController extends Controller
 
     private function page(string $page, array $user, DichVuService $service, array $data, int $status = 200): void
     {
-        $this->render($user['ten_vai_tro'] === 'QUAN_TRI_TAP_DOAN' ? 'admin/dich-vu/' . $page : 'services/page', $data + [
+        $this->renderPanel($user['ten_vai_tro'] === 'QUAN_TRI_TAP_DOAN' ? 'admin/dich-vu/' . $page : 'services/page', $data + [
             'title' => 'Quản lý dịch vụ', 'user' => $user, 'canWrite' => $service->scope['write'],
             'listPath' => DichVuService::basePath($user['ten_vai_tro']), 'servicePage' => $page,
-        ], $status);
+        ], $status, $page);
     }
 
     public function index(): void
@@ -36,13 +38,15 @@ final class DichVuController extends Controller
         [$user, $service, $model] = $this->context();
         $filters = $service->filters($_GET);
         $result = $model->page($filters, $service->scope);
-        if ($user['ten_vai_tro'] === 'QUAN_TRI_TAP_DOAN' && $result['page'] !== $filters['page']) {
-            admin_list_redirect('/admin/dich-vu', array_replace($filters, ['page' => $result['page']]));
+        if (!$this->wantsListFragment() && $result['page'] !== $filters['page']) {
+            admin_list_redirect(DichVuService::basePath($user['ten_vai_tro']), array_replace($filters, ['page' => $result['page']]));
         }
-        $notice = $_SESSION['service_notice'] ?? null; unset($_SESSION['service_notice']);
+        $notice = $_SESSION['service_notice'] ?? null;
+        if (!$this->wantsListFragment()) unset($_SESSION['service_notice']);
         $this->page('index', $user, $service, $result + [
             'filters' => $filters, 'facilities' => $model->facilities($service->scope),
             'units' => $model->units($service->scope), 'notice' => $notice,
+            'statistics' => $this->wantsListFragment() ? [] : $model->statistics($service->scope),
         ]);
     }
 
@@ -73,7 +77,7 @@ final class DichVuController extends Controller
         try {
             $service->save($_POST, $editing ? (int) $item['ma_dich_vu'] : null);
             $_SESSION['service_notice'] = 'Đã lưu dịch vụ.';
-            admin_list_redirect(DichVuService::basePath($user['ten_vai_tro']));
+            $this->returnAfterPanelSave(DichVuService::basePath($user['ten_vai_tro']));
         } catch (ValidationException $e) {
             $this->form($user, $service, $model, $item, $old, $e->errors, 422);
         } catch (HttpException $e) {

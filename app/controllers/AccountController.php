@@ -2,12 +2,12 @@
 
 namespace App\Controllers;
 
+use App\Services\AuthService;
 use App\Services\CustomerProfileService;
 use App\Services\PasswordChangeService;
 use App\Services\ValidationException;
 use Core\Application;
 use Core\Controller;
-use Core\Session;
 
 final class AccountController extends Controller
 {
@@ -75,8 +75,7 @@ final class AccountController extends Controller
                 'new_password' => $_POST['new_password'] ?? '',
                 'new_password_confirmation' => $_POST['new_password_confirmation'] ?? '',
             ]);
-            Session::authenticate((int) $user['ma_tai_khoan']);
-            $_SESSION['username'] = $user['ten_dang_nhap'];
+            AuthService::establishSession($user);
             $_SESSION['account_notice'] = 'Mật khẩu đã được thay đổi.';
             $this->redirect('/account/settings');
         } catch (ValidationException $e) {

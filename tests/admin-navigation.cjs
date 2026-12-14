@@ -65,6 +65,15 @@ async function freePort() {
       if (await menu.count()) await menu.click();
       await clickNavigation(row.locator('a.list-action--' + kind));
     };
+    const sportRow = () => page.locator('.ui-table tbody tr').first();
+    const sportAction = async kind => {
+      const row = sportRow();
+      await row.locator('[data-row-actions] summary').click();
+      await row.locator('a.list-action--' + kind).click();
+      const dialog = page.locator(kind === 'delete' ? '#sport-delete-modal[open]' : '#sport-form-modal[open]');
+      await dialog.locator('form').waitFor();
+      return dialog;
+    };
     const submit = async () => {
       await clickNavigation(page.locator('.admin-workspace form[method="post"] button[type="submit"]').first());
     };
@@ -85,16 +94,40 @@ async function freePort() {
           ...(slug === 'dich-vu' ? { loai_dich_vu: 'DO_UONG', don_vi_tinh: 'chai' } : { ma_loai_san: '2', loai_ngay: 'NGAY_THUONG' }),
         });
         await navigate(address(slug, filters));
+        if (slug === 'bo-mon') {
+          const row = sportRow();
+          check(await row.locator('a.list-action').count() === 2 && await row.locator('a.list-action--view').count() === 0, `bo-mon ${width}: list exposes only edit/delete`);
+          const id = new URL(await row.locator('a.list-action--edit').getAttribute('href'), base).searchParams.get('id');
+          check((await page.request.get(address('bo-mon/show', { id }))).status() === 404, `bo-mon ${width}: retired detail route returns 404`);
+
+          await page.locator('.ui-toolbar-main a[data-form-modal-open]').click();
+          const create = page.locator('#sport-form-modal[open]');
+          await create.locator('form [data-panel-close]').click();
+          listContext(slug);
+
+          const edit = await sportAction('edit');
+          const cancel = new URL(await edit.locator('form [data-panel-close]').getAttribute('href'), base).searchParams;
+          check(cancel.get('page') === '2' && cancel.get('q') === 'UX', `bo-mon ${width}: modal cancel preserves list context`);
+          await edit.locator(`[name="${name}"]`).fill('');
+          await edit.locator('form button[type="submit"]').click();
+          await edit.locator('.field-error').first().waitFor();
+          check(new URL(await edit.locator('form').getAttribute('action'), base).searchParams.has('return_to'), `bo-mon ${width}: validation keeps return context`);
+          await edit.locator(`[name="${name}"]`).fill(`UX ${slug} edited ${width}`);
+          await clickNavigation(edit.locator('form button[type="submit"]'));
+          listContext(slug);
+          check(await page.locator('.ui-alert--success').count() > 0, `bo-mon ${width}: edit success notice survives redirect`);
+          check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `bo-mon ${width}: no document overflow`);
+
+          const deletion = await sportAction('delete');
+          await clickNavigation(deletion.locator('form button[type="submit"]'));
+          listContext(slug);
+          check(await page.locator('.ui-alert--success').count() > 0, `bo-mon ${width}: delete success notice survives redirect`);
+          continue;
+        }
         await clickNavigation(page.locator('.module-heading a.btn--primary').first());
         await checkBack(slug, width);
         await clickNavigation(page.locator('.admin-back-link').first()); listContext(slug);
-        if (slug === 'bo-mon') {
-          const row = page.locator('.catalog-table tbody tr').first();
-          check(await row.locator('a.list-action').count() === 2 && await row.locator('a.list-action--view').count() === 0, `bo-mon ${width}: list exposes only edit/delete`);
-          const edit = new URL(await row.locator('a.list-action--edit').getAttribute('href'), base);
-          edit.searchParams.set('route', '/admin/bo-mon/show');
-          await navigate(edit.href); // Existing detail route and return context remain supported.
-        } else await action('view');
+        await action('view');
         await checkBack(slug, width);
         await clickNavigation(page.locator('a.detail-back'));
         listContext(slug);
@@ -261,13 +294,17 @@ async function freePort() {
           if (slug === 'contracts') await form.locator('select').selectOption('HET_HAN');
           const navigation = page.waitForNavigation({ waitUntil: 'load' });
           await form.locator('button[type="submit"]').click(); await page.locator('#workspace-confirm[open] [data-confirm-accept]').click(); await navigation;
+        } else if (slug === 'bo-mon') {
+          const deletion = await sportAction('delete');
+          await clickNavigation(deletion.locator('form button[type="submit"]'));
         } else {
           await action(status ? (slug === 'dich-vu' ? 'stop' : 'activate') : 'delete');
           if (await page.locator('input[name="confirmed"]').count()) await page.locator('input[name="confirmed"]').check();
           await submit();
         }
         check(new URL(page.url()).searchParams.get('page') === null, `${slug} ${width}: last-page deletion redirects to page 1`);
-        check((await page.locator('.catalog-table tbody tr').count()) === 10 && await page.locator('[role="status"]').count() > 0, `${slug} ${width}: clamped list retains rows and notice`);
+        const rows = slug === 'bo-mon' ? '.ui-table tbody tr' : '.catalog-table tbody tr';
+        check((await page.locator(rows).count()) === 10 && await page.locator('[role="status"]').count() > 0, `${slug} ${width}: clamped list retains rows and notice`);
         if (status) check(new URL(page.url()).searchParams.get('trang_thai') === status, `${slug} ${width}: empty last page retains status filter`);
         if (slug === 'employees') check(new URL(page.url()).searchParams.get('vai_tro') === 'QUAN_LY_CONG_TY', `employees ${width}: clamped list retains role filter`);
       }

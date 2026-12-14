@@ -33,7 +33,19 @@ final class DichVu
             'trang_thai' => 'd.trang_thai', 'don_vi_tinh' => 'd.don_vi_tinh',
             'scope_company' => 'f.ma_cong_ty', 'scope_facility' => 'f.ma_co_so'];
         $filters = array_replace($filters, ['scope_company' => $scope['company'] ?? '', 'scope_facility' => $scope['facility'] ?? '']);
-        return AdminList::page($this->pdo, self::FROM, self::COLUMNS, 'd.ma_dich_vu', $fields, $filters);
+        return AdminList::page($this->pdo, self::FROM, self::COLUMNS, 'd.ma_dich_vu', $fields, $filters,
+            order: AdminList::catalogOrder($filters, 'd.ma_dich_vu', 'd.ten_dich_vu', 'd.don_gia'));
+    }
+
+    public function statistics(array $scope): array
+    {
+        [$where, $params] = self::scope($scope);
+        $stmt = $this->pdo->prepare("SELECT COUNT(*) AS total,
+            COUNT(CASE WHEN d.trang_thai = 'DANG_CUNG_CAP' THEN 1 END) AS active,
+            COUNT(CASE WHEN d.trang_thai = 'NGUNG' THEN 1 END) AS inactive"
+            . self::FROM . ($where ? ' WHERE ' . implode(' AND ', $where) : ''));
+        $stmt->execute($params);
+        return array_map('intval', $stmt->fetch(PDO::FETCH_ASSOC));
     }
 
     public function find(int $id, array $scope, bool $lock = false): ?array

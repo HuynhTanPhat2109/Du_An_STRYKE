@@ -59,17 +59,16 @@ final class PaymentController extends Controller
             throw new HttpException(403, 'Chức năng chỉ dành cho tài khoản khách hàng.');
         }
 
-        $bookingId = (int) ($_GET['booking_id'] ?? 0);
-        $reference = trim((string) ($_GET['ref'] ?? ''));
+        $id = $_GET['booking_id'] ?? null;
+        $ref = $_GET['ref'] ?? null;
+        $bookingId = is_string($id) ? filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
+        $reference = is_string($ref) && strlen($ref) <= 100 ? trim($ref) : '';
 
         $payment = null;
-        if ($bookingId > 0) {
+        if ($bookingId !== false) {
             $payment = $this->paymentService->getPaymentByBooking($bookingId);
-        } elseif ($reference !== '') {
+        } elseif ($id === null && $reference !== '') {
             $payment = $this->paymentService->getPaymentByReference($reference);
-            if ($payment) {
-                $bookingId = (int) $payment['ma_dat_san'];
-            }
         }
 
         $customerId = (int) ($user['ma_khach_hang'] ?? 0);
@@ -106,7 +105,7 @@ final class PaymentController extends Controller
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
 
-        // Same read-only effective state as history/wait. Receipt review has no six-minute expiry.
+        // Same read-only effective state as history/wait.
         $booking = (new \App\Services\BookingService($this->app->pdo()))->inspect(
             (int)$payment['ma_dat_san'], (int)$user['ma_khach_hang']
         );
@@ -136,6 +135,7 @@ final class PaymentController extends Controller
      */
     public function qrImage(): void
     {
+        header('Cache-Control: private, no-store');
         [$user, $payment] = $this->requireAuthorizedPayment(false);
 
         if ($payment['trang_thai_dat_san'] !== 'CHO_THANH_TOAN'
@@ -158,74 +158,27 @@ final class PaymentController extends Controller
             $bankAccount['ma_bin'],
             $bankAccount['so_tai_khoan'],
             $payment['so_tien'],
-            $payment['ma_tham_chieu'],
+            '',
             $bankAccount['ten_chu_tai_khoan']
         );
 
-        // Downloads stay same-origin and never fall back to an HTML/external redirect.
-        if (($_GET['download'] ?? '') === '1') {
-            $info = $imageData ? @getimagesizefromstring($imageData) : false;
-            $extensions = ['image/png'=>'png','image/jpeg'=>'jpg','image/webp'=>'webp','image/svg+xml'=>'svg'];
-            $mime = $info['mime'] ?? '';
-            // VietQR QuickLink can return SVG even when its URL ends in .png.
-            if (!$info && $imageData && !preg_match('/<!DOCTYPE|<!ENTITY/i', $imageData)) {
-                $previous = libxml_use_internal_errors(true);
-                try {
-                    $svg = new \DOMDocument();
-                    if ($svg->loadXML($imageData, LIBXML_NONET)
-                        && $svg->documentElement?->localName === 'svg'
-                        && $svg->documentElement->namespaceURI === 'http://www.w3.org/2000/svg') {
-                        $mime = 'image/svg+xml';
-                    }
-                } finally {
-                    libxml_clear_errors();
-                    libxml_use_internal_errors($previous);
-                }
-            }
-            if (!isset($extensions[$mime])) {
-                http_response_code(503);
-                header('Content-Type: application/json; charset=utf-8');
-                header('Cache-Control: no-store');
-                echo json_encode(['error'=>'Chưa tải được ảnh VietQR hợp lệ. Vui lòng thử lại.'], JSON_UNESCAPED_UNICODE);
-                return;
-            }
-            header('Content-Type: '.$mime);
-            header('Content-Disposition: attachment; filename="VietQR_DonHang_'.(int)$payment['ma_dat_san'].'.'.$extensions[$mime].'"');
-            header('Cache-Control: private, no-store');
-            header('X-Content-Type-Options: nosniff');
-            header('Content-Length: '.strlen($imageData));
-            echo $imageData;
+        $mime = $imageData === null ? null : VietQRService::imageMime($imageData);
+        if ($mime === null) {
+            http_response_code(503);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['error' => 'Chưa tải được ảnh VietQR hợp lệ. Vui lòng thử lại.'], JSON_UNESCAPED_UNICODE);
             return;
         }
-
-        if ($imageData) {
-            $trimmed = ltrim($imageData);
-            if (str_starts_with($trimmed, '<svg') || str_starts_with($trimmed, '<?xml')) {
-                $mime = 'image/svg+xml';
-            } elseif (str_starts_with($imageData, "\x89PNG")) {
-                $mime = 'image/png';
-            } elseif (str_starts_with($imageData, "\xFF\xD8\xFF")) {
-                $mime = 'image/jpeg';
-            } else {
-                $mime = 'image/svg+xml';
-            }
-
-            header('Content-Type: ' . $mime);
-            header('Cache-Control: private, max-age=86400');
-            header('Content-Length: ' . strlen($imageData));
-            echo $imageData;
-            exit;
+        header('Content-Type: ' . $mime);
+        header('X-Content-Type-Options: nosniff');
+        if ($mime === 'image/svg+xml') {
+            header("Content-Security-Policy: sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'");
         }
-
-        // Fallback: Chuyển hướng trực tiếp đến ảnh VietQR
-        $url = $this->vietQrService->generateQuickLink(
-            $bankAccount['ma_bin'],
-            $bankAccount['so_tai_khoan'],
-            $payment['so_tien'],
-            $payment['ma_tham_chieu'],
-            $bankAccount['ten_chu_tai_khoan']
-        );
-        header('Location: ' . $url, true, 302);
-        exit;
+        if (($_GET['download'] ?? '') === '1') {
+            $extensions = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp', 'image/svg+xml' => 'svg'];
+            header('Content-Disposition: attachment; filename="VietQR_DonHang_' . (int) $payment['ma_dat_san'] . '.' . $extensions[$mime] . '"');
+        }
+        header('Content-Length: ' . strlen($imageData));
+        echo $imageData;
     }
 }

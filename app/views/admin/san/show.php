@@ -18,7 +18,7 @@ $detailStatusLabel = ['HOAT_DONG' => 'Hoạt động', 'BAO_TRI' => 'Bảo trì'
                 <div><dt>Mã sân</dt><dd>#<?= e($item['ma_san']) ?></dd></div>
                 <div class="detail-field--wide"><dt>Cơ sở</dt><dd><a href="<?= e(admin_context_url(($managementRoot ?? '/admin') . '/co-so/show') . '&id=' . $item['ma_co_so']) ?>"><?= e($item['ten_co_so']) ?></a></dd></div>
                 <div class="detail-field--wide"><dt>Công ty</dt><dd><?= e($item['ten_cong_ty']) ?></dd></div>
-                <div><dt>Bộ môn</dt><dd><?php if ($canDelete ?? true): ?><a href="<?= e(admin_context_url('/admin/bo-mon/show') . '&id=' . $item['ma_bo_mon']) ?>"><?= e($item['ten_bo_mon']) ?></a><?php else: ?><?= e($item['ten_bo_mon']) ?><?php endif; ?></dd></div>
+                <div><dt>Bộ môn</dt><dd><?php if ($canDelete ?? true): ?><a href="<?= e(admin_context_url('/admin/bo-mon', ['q' => $item['ten_bo_mon']])) ?>"><?= e($item['ten_bo_mon']) ?></a><?php else: ?><?= e($item['ten_bo_mon']) ?><?php endif; ?></dd></div>
                 <div><dt>Loại sân</dt><dd><?php if ($canDelete ?? true): ?><a href="<?= e(admin_context_url('/admin/loai-san/show') . '&id=' . $item['ma_loai_san']) ?>"><?= e($item['ten_loai_san']) ?></a><?php else: ?><?= e($item['ten_loai_san']) ?><?php endif; ?></dd></div>
             </dl>
         </section>

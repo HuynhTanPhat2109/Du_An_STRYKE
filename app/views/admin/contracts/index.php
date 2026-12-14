@@ -4,7 +4,6 @@ $formatMoney = require dirname(__DIR__) . '/partials/format-money.php';
 <section class="container account-page catalog-page admin-list catalog-workspace workspace-page">
     <header class="catalog-heading module-heading"><div>
         <p class="eyebrow">Quản trị tập đoàn / Hợp đồng nhượng quyền</p>
-        <h1 class="account-h1">Quản lý hợp đồng nhượng quyền</h1>
         <p>Danh sách hợp đồng nhượng quyền trong hệ thống.</p>
     </div><a class="btn btn--primary" href="<?= e(admin_context_url('/admin/contracts/create')) ?>">Thêm hợp đồng</a></header>
 

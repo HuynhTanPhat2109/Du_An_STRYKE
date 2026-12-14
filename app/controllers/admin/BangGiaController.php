@@ -14,6 +14,8 @@ use Core\HttpException;
 
 final class BangGiaController extends Controller
 {
+    use AdminListPanels;
+
     public function __construct(private Application $app) {}
 
     public function index(): void
@@ -27,9 +29,9 @@ final class BangGiaController extends Controller
             FacilityScope::check($facility, $scope);
         }
         $result = $model->page($filters, $scope);
-        if ($result['page'] !== $filters['page']) admin_list_redirect($this->listPath(), array_replace($filters, ['page' => $result['page']]));
+        if (!$this->wantsListFragment() && $result['page'] !== $filters['page']) admin_list_redirect($this->listPath(), array_replace($filters, ['page' => $result['page']]));
         $notice = $_SESSION['pricing_notice'] ?? null;
-        unset($_SESSION['pricing_notice']);
+        if (!$this->wantsListFragment()) unset($_SESSION['pricing_notice']);
         $this->page('admin/bang-gia/index', $result + [
             'title' => 'Quản lý bảng giá', 'filters' => $filters, 'notice' => $notice,
             'facilities' => (new CoSo($this->app->pdo()))->all($scope), 'types' => $model->types(true),
@@ -65,7 +67,7 @@ final class BangGiaController extends Controller
         try {
             (new BangGiaService($this->app->pdo(), $this->scope()))->save($_POST, $item ? (int) $item['ma_bang_gia'] : null);
             $_SESSION['pricing_notice'] = 'Đã lưu bảng giá.';
-            admin_list_redirect($this->listPath());
+            $this->returnAfterPanelSave($this->listPath());
         } catch (ValidationException $e) {
             $old = [];
             foreach (['ma_co_so', 'ma_loai_san', 'ten_bang_gia', 'loai_ngay', 'gio_bat_dau', 'gio_ket_thuc',
@@ -138,7 +140,7 @@ final class BangGiaController extends Controller
     private function page(string $view, array $data, int $status = 200): void
     {
         $scope = $this->scope();
-        parent::render($view, $data + [
+        $this->renderPanel($view, $data + [
             'managementRoot' => FacilityScope::root($scope), 'managementScope' => $scope,
             'canWrite' => $scope['role'] !== 'NHAN_VIEN',
             'canCreate' => $scope['role'] !== 'NHAN_VIEN',

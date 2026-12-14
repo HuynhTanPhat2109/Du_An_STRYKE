@@ -71,6 +71,7 @@ final class AdminBookingController extends Controller
             'user' => $user,
             'scope' => $scope,
             'filters' => $filters,
+            'amountBounds' => $this->model->amountBounds($scope),
             'facilities' => $facilities,
             'courts' => $courts,
             'items' => $data['items'],
@@ -134,7 +135,16 @@ final class AdminBookingController extends Controller
         $oldInput = $_SESSION['booking_old'] ?? [];
         unset($_SESSION['booking_notice'], $_SESSION['booking_error'], $_SESSION['booking_validation_errors'], $_SESSION['booking_old']);
 
+        $listUrl = url('/admin/bookings');
+        if (is_array($_GET['list'] ?? null)) {
+            try {
+                $listUrl .= '&' . http_build_query($this->service->validateFilters($_GET['list'], $scope));
+            } catch (HttpException $exception) {
+                if ($exception->status !== 422) throw $exception;
+            }
+        }
         $this->render('admin/bookings/show', [
+            'listUrl' => $listUrl,
             'title' => "Chi tiết đơn đặt sân #$id",
             'user' => $user,
             'scope' => $scope,
@@ -170,7 +180,7 @@ final class AdminBookingController extends Controller
 
         try {
             // This POST attests that the operator checked the actual receiving account.
-            // Bank IDs/timestamps/amounts or confirmation modes supplied by a client are ignored.
+            // The operator supplies the actual bank transaction in the scoped, CSRF-protected form.
             if (($_POST['confirmation_mode'] ?? '') === 'reconciliation') {
                 $value = $_POST['ngay_thanh_toan'] ?? '';
                 $format = is_string($value) && strlen($value) === 19 ? 'Y-m-d\TH:i:s' : 'Y-m-d\TH:i';
@@ -185,7 +195,8 @@ final class AdminBookingController extends Controller
             } else {
                 $version = $_POST['receipt_version'] ?? '';
                 if (!is_string($version) || !preg_match('/\A[a-f0-9]{64}\z/', $version)) throw new ValidationException(['receipt' => 'Tải lại minh chứng để kiểm tra trước khi xác nhận.']);
-                $result = $this->service->confirmReceiptPayment($id, $user, $version);
+                $result = $this->service->confirmReceiptPayment($id, $user, $version,
+                    post_string('ma_giao_dich'), post_string('so_tien_thuc_nhan'));
             }
 
             $_SESSION['booking_notice'] = $result['message'];
@@ -280,8 +291,13 @@ final class AdminBookingController extends Controller
     {
         if (($_POST['from_list'] ?? '') === '1') {
             $query = is_array($_POST['list'] ?? null) ? $_POST['list'] : [];
-            $filters = $this->service->validateFilters($query, BookingManagementService::resolveScope($user));
-            $this->redirect('/admin/bookings?' . http_build_query($filters));
+            try {
+                $filters = $this->service->validateFilters($query, BookingManagementService::resolveScope($user));
+                $this->redirect('/admin/bookings?' . http_build_query($filters));
+            } catch (HttpException $exception) {
+                if ($exception->status !== 422) throw $exception;
+                $this->redirect('/admin/bookings');
+            }
         }
         $this->redirect('/admin/bookings/show?id=' . $id);
     }

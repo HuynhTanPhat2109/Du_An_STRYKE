@@ -12,8 +12,7 @@ final class Booking
     /** Internal SQL fragment: b is always the booking alias; the caller binds server time. */
     public static function effectiveStatusSql(): string
     {
-        return "CASE WHEN b.trang_thai_dat_san='CHO_THANH_TOAN'
-            AND b.het_han_giu_san_luc <= ? AND " . self::unprotectedSql() . "
+        return "CASE WHEN b.het_han_giu_san_luc <= ? AND " . self::expiryCandidateSql() . "
             THEN 'HET_HAN' ELSE b.trang_thai_dat_san END";
     }
 
@@ -21,8 +20,9 @@ final class Booking
     public static function effectivePaymentStatusSql(): string
     {
         return "CASE WHEN tt.trang_thai='CHO_THANH_TOAN'
-            AND (" . self::effectiveStatusSql() . ")='HET_HAN' AND " . self::unprotectedSql() . "
-            THEN 'HET_HAN' ELSE tt.trang_thai END";
+            AND (" . self::effectiveStatusSql() . ")='HET_HAN'
+            THEN CASE WHEN b.trang_thai_dat_san='CHO_XAC_NHAN' THEN 'CAN_DOI_SOAT'
+                      WHEN " . self::unprotectedSql() . " THEN 'HET_HAN' ELSE tt.trang_thai END ELSE tt.trang_thai END";
     }
 
     /** A single SELECT/cutoff keeps both display states consistent without writing on GET. */
@@ -33,6 +33,14 @@ final class Booking
             . self::effectivePaymentStatusSql() . ' AS payment_status
             FROM dat_san b LEFT JOIN thanh_toan tt ON tt.ma_dat_san=b.ma_dat_san
             WHERE b.ma_dat_san=?', [$now, $now, $id])[0] ?? null;
+    }
+
+    private static function expiryCandidateSql(): string
+    {
+        // A submitted receipt remains available to reconcile after the court hold ends.
+        return "((b.trang_thai_dat_san='CHO_THANH_TOAN' AND " . self::unprotectedSql() . ")
+            OR (b.trang_thai_dat_san='CHO_XAC_NHAN' AND NOT EXISTS
+                (SELECT 1 FROM thanh_toan paid WHERE paid.ma_dat_san=b.ma_dat_san AND paid.trang_thai='THANH_CONG')))";
     }
 
     private static function unprotectedSql(): string
@@ -206,8 +214,7 @@ final class Booking
     {
         $rows = $this->rows("SELECT c.so_luong FROM chi_tiet_dich_vu_dat c
             JOIN dat_san b ON b.ma_dat_san = c.ma_dat_san WHERE c.ma_dich_vu = ?
-            AND (b.trang_thai_dat_san='CHO_XAC_NHAN'
-                OR (b.trang_thai_dat_san='CHO_THANH_TOAN' AND b.het_han_giu_san_luc > ?)) ORDER BY b.ma_dat_san" . ($lock ? ' FOR UPDATE' : ''), [$service, $now]);
+            AND b.trang_thai_dat_san IN ('CHO_THANH_TOAN','CHO_XAC_NHAN') AND b.het_han_giu_san_luc > ? ORDER BY b.ma_dat_san" . ($lock ? ' FOR UPDATE' : ''), [$service, $now]);
         return (int) array_sum(array_column($rows, 'so_luong'));
     }
 
@@ -261,7 +268,7 @@ final class Booking
             $this->expiryReport['overlap_skipped'] = true;
             return 0;
         }
-        $eligible = "b.trang_thai_dat_san='CHO_THANH_TOAN' AND b.het_han_giu_san_luc<=CURRENT_TIMESTAMP AND " . self::unprotectedSql();
+        $eligible = "b.het_han_giu_san_luc<=CURRENT_TIMESTAMP AND " . self::expiryCandidateSql();
         $deadline = microtime(true) + 45;
         try {
             $this->expiryReport['protected_sample'] = array_column($this->rows("SELECT b.ma_dat_san FROM dat_san b
@@ -302,10 +309,13 @@ final class Booking
                 return 0;
             }
             $stmt = $this->pdo->prepare("UPDATE dat_san b SET b.trang_thai_dat_san='HET_HAN'
-                WHERE b.ma_dat_san=? AND b.trang_thai_dat_san='CHO_THANH_TOAN'
-                AND b.het_han_giu_san_luc <= CURRENT_TIMESTAMP AND " . self::unprotectedSql());
+                WHERE b.ma_dat_san=? AND b.het_han_giu_san_luc <= CURRENT_TIMESTAMP AND " . self::expiryCandidateSql());
             $stmt->execute([$bookingId]);
             $count = $stmt->rowCount();
+            if ($count && $booking['trang_thai_dat_san'] === 'CHO_XAC_NHAN') {
+                $this->pdo->prepare("UPDATE thanh_toan SET trang_thai='CAN_DOI_SOAT'
+                    WHERE ma_dat_san=? AND trang_thai='CHO_THANH_TOAN'")->execute([$bookingId]);
+            }
             $this->syncEndedPayment($bookingId);
             if ($ownsTransaction) $this->pdo->commit();
             return $count;

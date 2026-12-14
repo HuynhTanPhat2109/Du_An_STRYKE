@@ -104,8 +104,8 @@
 // Shared row actions. Popovers escape table overflow without moving links/forms.
 (() => {
   'use strict';
-  const menus = [...document.querySelectorAll('[data-row-actions]')];
-  if (!menus.length) return;
+  if (!document.querySelector('[data-row-actions], [data-list-search]')) return;
+  const initialized = new WeakSet();
   const nativePopover = 'showPopover' in HTMLElement.prototype;
   let active = null;
   const panelOf = menu => menu.querySelector('.list-action-menu__panel');
@@ -139,7 +139,9 @@
     const links = controlsOf(panelOf(menu));
     (last ? links.at(-1) : links[0])?.focus({ preventScroll: true });
   };
-  menus.forEach(menu => {
+  const initializeMenus = root => root.querySelectorAll('[data-row-actions]').forEach(menu => {
+    if (initialized.has(menu)) return;
+    initialized.add(menu);
     const trigger = triggerOf(menu), panel = panelOf(menu);
     if (nativePopover) {
       panel.setAttribute('popover', 'auto');
@@ -168,6 +170,8 @@
       if (active === menu && !menu.contains(document.activeElement)) close();
     }));
   });
+  initializeMenus(document);
+  document.addEventListener('workspace:list-updated', event => initializeMenus(event.target));
   document.addEventListener('click', event => {
     if (active && !active.contains(event.target)) close();
   });

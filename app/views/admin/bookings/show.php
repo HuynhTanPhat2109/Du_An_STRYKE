@@ -37,6 +37,7 @@ $roleRoot = match ($scope['role'] ?? '') {
     default => ['/admin', 'Quản trị'],
 };
 ?>
+<?php $workspaceTitle = 'Đơn đặt sân #' . $booking['ma_dat_san']; ?>
 <section class="container catalog-page catalog-workspace detail-page booking-admin-detail">
     <nav class="catalog-nav" aria-label="Điều hướng">
         <a href="<?= e(url($roleRoot[0])) ?>"><?= e($roleRoot[1]) ?></a>
@@ -49,7 +50,6 @@ $roleRoot = match ($scope['role'] ?? '') {
     <header class="catalog-heading" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px;">
         <div>
             <p class="eyebrow">CHI TIẾT ĐẶT SÂN / #<?= e($booking['ma_dat_san']) ?></p>
-            <h1>Đơn đặt sân #<?= e($booking['ma_dat_san']) ?></h1>
             <p style="color: #666; font-size: 0.9rem; margin-top: 4px;">
                 Tạo lúc: <?= e(date('d/m/Y H:i:s', strtotime($booking['ngay_tao']))) ?>
                 <?php if ($isReconcile): ?>
@@ -62,6 +62,7 @@ $roleRoot = match ($scope['role'] ?? '') {
             </p>
         </div>
         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <a class="btn btn--outline admin-back-link" href="<?= e($listUrl ?? url('/admin/bookings')) ?>">Quay lại danh sách</a>
             <span class="catalog-status" style="font-size: 0.95rem; padding: 6px 14px; border-radius: 6px; <?= $isConfirmed ? 'background: #e6f4ea; color: #137333;' : ($isExpired ? 'background: #f1f3f4; color: #5f6368;' : 'background: #fef7e0; color: #b06000; border: 1px solid #f9ab00;') ?>">
                 Booking: <?= e($bookingStatusLabels[$bookingSt] ?? $bookingSt) ?>
             </span>

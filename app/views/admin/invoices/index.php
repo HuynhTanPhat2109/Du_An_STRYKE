@@ -21,7 +21,6 @@ $roleRoot = match ($scope['role'] ?? '') {
     <header class="catalog-heading">
         <div>
             <p class="eyebrow">STRYKE / KẾ TOÁN &amp; VẬN HÀNH</p>
-            <h1>Quản lý hóa đơn</h1>
         </div>
         <div>
             <span class="catalog-status" data-status="HOAT_DONG" style="font-size: 0.95rem; padding: 8px 14px;">
@@ -37,76 +36,25 @@ $roleRoot = match ($scope['role'] ?? '') {
         <p class="alert alert--danger" role="alert" style="margin-bottom: 20px;"><?= e($error) ?></p>
     <?php endif; ?>
 
-    <!-- THANH CÔNG CỤ TÌM KIẾM VÀ BỘ LỌC ĐA TIÊU CHÍ -->
-    <form class="list-toolbar" method="get" action="<?= e(base_path() . '/index.php') ?>" aria-label="Tìm kiếm và lọc hóa đơn" style="display: flex; flex-wrap: wrap; gap: 14px; background: var(--surface, #fff); padding: 18px; border: 1px solid var(--border, #e0e0e0); border-radius: 8px; margin-bottom: 24px;">
-        <input type="hidden" name="route" value="/admin/invoices">
-
-        <!-- 1. Tìm kiếm từ khóa -->
-        <div class="form-group" style="flex: 1 1 240px; min-width: 200px;">
-            <label for="filter-q" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: var(--muted, #666);">Số hóa đơn / Mã đơn / Khách hàng / SĐT</label>
-            <input class="form-control" id="filter-q" type="search" name="q" maxlength="100" placeholder="VD: INV2611..., 15, Nguyễn Văn A..." value="<?= e($filters['q']) ?>">
-        </div>
-
-        <!-- 2. Từ ngày lập -->
-        <div class="form-group" style="flex: 0 1 140px; min-width: 130px;">
-            <label for="filter-date-from" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: var(--muted, #666);">Từ ngày lập</label>
-            <input class="form-control" id="filter-date-from" type="date" name="date_from" value="<?= e($filters['date_from']) ?>">
-        </div>
-
-        <!-- 3. Đến ngày lập -->
-        <div class="form-group" style="flex: 0 1 140px; min-width: 130px;">
-            <label for="filter-date-to" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: var(--muted, #666);">Đến ngày lập</label>
-            <input class="form-control" id="filter-date-to" type="date" name="date_to" value="<?= e($filters['date_to']) ?>">
-        </div>
-
-        <!-- 4. Cơ sở thể thao (nếu tài khoản quản lý nhiều cơ sở) -->
-        <?php if ($scope['facility'] === null): ?>
-            <div class="form-group" style="flex: 1 1 180px; min-width: 160px;">
-                <label for="filter-facility" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: var(--muted, #666);">Cơ sở thể thao</label>
-                <select class="form-control" id="filter-facility" name="facility_id">
-                    <option value="">Tất cả cơ sở</option>
-                    <?php foreach ($facilities as $fac): ?>
-                        <option value="<?= e($fac['ma_co_so']) ?>" <?= ((string) $filters['facility_id']) === (string) $fac['ma_co_so'] ? 'selected' : '' ?>>
-                            <?= e($fac['ten_co_so']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-        <?php endif; ?>
-
-        <!-- 5. Trạng thái hóa đơn -->
-        <div class="form-group" style="flex: 0 1 150px; min-width: 130px;">
-            <label for="filter-status" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: var(--muted, #666);">Trạng thái</label>
-            <select class="form-control" id="filter-status" name="status">
-                <option value="">Tất cả trạng thái</option>
-                <?php foreach ($statusLabels as $val => $lbl): ?>
-                    <option value="<?= e($val) ?>" <?= $filters['status'] === $val ? 'selected' : '' ?>><?= e($lbl) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-
-        <!-- 6. Số lượng hiển thị -->
-        <div class="form-group" style="flex: 0 1 100px;">
-            <label for="filter-per-page" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: var(--muted, #666);">Hiển thị</label>
-            <select class="form-control" id="filter-per-page" name="per_page">
-                <?php foreach ([10, 20, 50] as $sz): ?>
-                    <option value="<?= $sz ?>" <?= $per_page === $sz ? 'selected' : '' ?>><?= $sz ?> / trang</option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-
-        <!-- Nút hành động -->
-        <div class="list-toolbar__actions" style="display: flex; align-items: flex-end; gap: 8px;">
-            <button class="btn btn--primary" type="submit" style="padding: 9px 18px;">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" style="width: 16px; height: 16px;"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="2"/></svg>
-                <span>Tìm kiếm</span>
-            </button>
-            <a class="btn btn--outline" href="<?= e(url('/admin/invoices')) ?>" style="padding: 9px 14px;">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" style="width: 16px; height: 16px;"><path d="M4 4v6h6M4.5 10a8 8 0 1 1-.2 4" stroke="currentColor" stroke-width="2"/></svg>
-                <span>Đặt lại</span>
-            </a>
-        </div>
-    </form>
+    <?php
+    $toolbarUi = 'modern';
+    $listPath = '/admin/invoices';
+    $listLabel = 'hóa đơn';
+    $toolbarOptions = ['showTotal' => false, 'pageSize' => [10, 20, 50], 'searchMaxLength' => 100];
+    $filterFields = [
+        'q' => ['label' => 'Tìm theo mã, tên hoặc số điện thoại'],
+        'dates' => ['type' => 'date_range', 'label' => 'Khoảng ngày', 'names' => ['date_from', 'date_to']],
+        'amount' => ['type' => 'range', 'label' => 'Tổng tiền', 'names' => ['amount_min', 'amount_max'],
+            'min' => $amountBounds['min'] ?? null, 'max' => $amountBounds['max'] ?? null,
+            'step' => '0.01', 'inputMin' => 0, 'inputStep' => '0.01', 'unit' => 'đ'],
+    ];
+    if ($scope['facility'] === null) {
+        $filterFields['facility_id'] = ['label' => 'Cơ sở thể thao', 'options' => array_column($facilities, 'ten_co_so', 'ma_co_so')];
+    }
+    $filterFields['status'] = ['label' => 'Trạng thái', 'options' => $statusLabels];
+    $listDetailQuery = '&' . http_build_query(['list' => array_replace($filters, ['page' => $page])]);
+    require __DIR__ . '/../partials/list-toolbar.php';
+    ?>
 
     <!-- BẢNG DANH SÁCH HÓA ĐƠN -->
     <div class="catalog-table-wrap" tabindex="0" role="region" aria-label="Danh sách hóa đơn">
@@ -169,7 +117,7 @@ $roleRoot = match ($scope['role'] ?? '') {
                     </td>
                     <td data-label="Thao tác">
                         <div class="invoice-actions" role="group" aria-label="Thao tác hóa đơn #<?= (int) $row['ma_hoa_don'] ?>">
-                            <a class="btn btn--outline" href="<?= e(url('/admin/invoices/show') . '&id=' . $row['ma_hoa_don']) ?>" title="Xem chi tiết hóa đơn">
+                            <a class="btn btn--outline" href="<?= e(url('/admin/invoices/show') . '&id=' . $row['ma_hoa_don'] . $listDetailQuery) ?>" title="Xem chi tiết hóa đơn">
                                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h5"/></svg>Chi tiết
                             </a>
                             <a class="btn btn--primary" href="<?= e(url('/admin/invoices/print') . '&id=' . $row['ma_hoa_don']) ?>" target="_blank" rel="noopener" title="Mở trang in hóa đơn trong tab mới">

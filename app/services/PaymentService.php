@@ -187,7 +187,7 @@ final class PaymentService
                     $bankAccount['ma_bin'],
                     $bankAccount['so_tai_khoan'],
                     $formattedAmount,
-                    $referenceCode,
+                    '',
                     $bankAccount['ten_chu_tai_khoan']
                 );
             }

@@ -212,7 +212,7 @@ try {
     $port=18989;
     $env['STRYKE_BASELINE_URL'] = 'http://127.0.0.1:' . $port;
     $env['STRYKE_BASELINE_HTTP_KEY'] = bin2hex(random_bytes(16));
-    $server=proc_open([PHP_BINARY,'-d','variables_order=EGPCS','-d','session.save_path='.dirname(__DIR__).'/storage/temp','-S','127.0.0.1:'.$port,'-t','public','tests/support/http.php'],[0=>['pipe','r'],1=>['file',dirname(__DIR__).'/storage/temp/booking-server.log','a'],2=>['file',dirname(__DIR__).'/storage/temp/booking-server.log','a']],$pipes,dirname(__DIR__),$env);
+    $server=proc_open([PHP_BINARY,'-d','variables_order=EGPCS','-d','session.save_path='.dirname(__DIR__).'/storage/temp','-d','upload_tmp_dir='.dirname(__DIR__).'/tmp','-S','127.0.0.1:'.$port,'-t','public','tests/support/http.php'],[0=>['pipe','r'],1=>['file',dirname(__DIR__).'/storage/temp/booking-server.log','a'],2=>['file',dirname(__DIR__).'/storage/temp/booking-server.log','a']],$pipes,dirname(__DIR__),$env);
     baselineWaitHttp($server, $env);
     $client=curl_init();curl_setopt_array($client,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_HEADER=>true,CURLOPT_COOKIEFILE=>'',CURLOPT_TIMEOUT=>15]);
     $http=static function(string $route,?array $post=null,array $query=[])use($client,$port):array {
@@ -260,7 +260,7 @@ try {
     file_put_contents(dirname(__DIR__).'/storage/temp/booking-wait-test.html',$r['body']);
     // A deterministic image in the isolated payment's exact cache key, never a real bank request.
     $testPayment=$payments->getPaymentByBooking($httpId);
-    $qrUrl=(new App\Services\VietQRService())->generateQuickLink('970422','0000000000',$testPayment['so_tien'],$testPayment['ma_tham_chieu'],'TEST ONLY');
+    $qrUrl=(new App\Services\VietQRService())->generateQuickLink('970422','0000000000',$testPayment['so_tien'],'','TEST ONLY');
     $qrCache=dirname(__DIR__).'/storage/temp/vietqr_'.md5($qrUrl).'.png';
     $chunk=static fn(string $type,string $data): string => pack('N',strlen($data)).$type.$data.pack('N',crc32($type.$data));
     $png="\x89PNG\r\n\x1a\n".$chunk('IHDR',pack('NNCCCCC',200,200,8,2,0,0,0))
@@ -276,9 +276,17 @@ try {
         checkBooking($download['status']===200 && $download['body']===$display['body'] && $download['body']===$svg
             && str_contains($download['headers'],'Content-Type: image/svg+xml')
             && str_contains($download['headers'],'.svg"'),'SVG QuickLink download returns same image as display without 503');
+        checkBooking(str_contains($display['headers'], 'Cache-Control: private, no-store')
+            && str_contains($display['headers'], 'Content-Security-Policy: sandbox'), 'SVG display is isolated and never cached');
+        file_put_contents($qrCache, '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><foreignObject width="100" height="100"/></svg>');
+        checkBooking($http('/payment/qr', null, ['booking_id' => $httpId, 'download' => '1'])['status'] === 503,
+            'non-static SVG content is rejected for download');
         file_put_contents($qrCache,str_repeat('<html>upstream error</html>',20));
         $download=$http('/payment/qr',null,['booking_id'=>$httpId,'download'=>'1']);
         checkBooking($download['status']===503 && !str_contains($download['headers'],'attachment;'),'QR download rejects HTML instead of saving corrupt PNG');
+        $display = $http('/payment/qr', null, ['booking_id' => $httpId]);
+        checkBooking($display['status'] === 503 && !str_contains($display['headers'], 'Location:')
+            && !str_contains($display['body'], 'upstream error'), 'QR preview also rejects unexpected provider content without redirecting');
         $hold=$pdo->query('SELECT bat_dau_giu_san_luc,het_han_giu_san_luc FROM dat_san WHERE ma_dat_san='.(int)$httpId)->fetch();
         $pdo->exec('UPDATE dat_san SET bat_dau_giu_san_luc=DATE_SUB(NOW(),INTERVAL 7 MINUTE),het_han_giu_san_luc=DATE_SUB(NOW(),INTERVAL 1 SECOND) WHERE ma_dat_san='.(int)$httpId);
         try {
@@ -350,7 +358,7 @@ try {
         file_put_contents($uploadPath,'not an image');
         $multipart(['_token'=>$csrf,'id'=>$retryId,'bien_lai'=>new CURLFile($uploadPath,'image/png','proof.png')]);
         checkBooking($booking->inspect($retryId,$customers[0])['trang_thai_dat_san']==='CHO_THANH_TOAN','invalid image does not change booking');
-        file_put_contents($uploadPath,base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='));
+        file_put_contents($uploadPath,base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAC0lEQVQImWNgQAYAAA4AAbGa6gYAAAAASUVORK5CYII='));
         checkBooking($multipart(['_token'=>$csrf,'id'=>$retryId,'bien_lai'=>new CURLFile($uploadPath,'image/png','proof.png')])===303,'valid receipt redirects immediately to result');
         $receiptFiles[]=[(int)$retryId, App\Services\ReceiptImage::getReceiptFromNote($payments->getPaymentByBooking($retryId)['ghi_chu'])];
         $result=$http('/booking/wait',null,['id'=>$retryId]);
@@ -361,11 +369,11 @@ try {
         checkBooking($payments->getPaymentByBooking($retryId)['ghi_chu']===$firstReceipt,'duplicate HTTP upload cannot overwrite accepted receipt');
         $model=new App\Models\Booking($pdo);
         $pdo->exec("UPDATE dat_san SET bat_dau_giu_san_luc=NOW()-INTERVAL 3 DAY,het_han_giu_san_luc=NOW()-INTERVAL 3 DAY+INTERVAL 6 MINUTE WHERE ma_dat_san=$retryId");
-        checkBooking($http('/booking/expire',['_token'=>$csrf,'id'=>$retryId])['status']===303 && $model->find($retryId)['trang_thai_dat_san']==='CHO_XAC_NHAN','expiry endpoint preserves receipt review after days');
+        checkBooking($http('/booking/expire',['_token'=>$csrf,'id'=>$retryId])['status']===303 && $model->find($retryId)['trang_thai_dat_san']==='HET_HAN','expiry endpoint releases overdue receipt review');
         $reviewStatus=json_decode($http('/payment/status',null,['booking_id'=>$retryId])['body'],true);
-        checkBooking(!$reviewStatus['is_expired'] && !$reviewStatus['is_confirmed'] && $reviewStatus['booking_status']==='CHO_XAC_NHAN','payment status endpoint neither expires nor confirms receipt review');
+        checkBooking($reviewStatus['is_expired'] && !$reviewStatus['is_confirmed'] && $reviewStatus['booking_status']==='HET_HAN','payment status endpoint reports expired hold without confirming money');
         $history=$http('/booking/history');
-        checkBooking($history['status']===200 && str_contains($history['body'],'Chờ xác nhận'),'existing history renders receipt-review state');
+        checkBooking($history['status']===200 && str_contains($history['body'],'Hết hạn'),'existing history renders expired state');
         checkBooking(str_contains($history['body'],'booking%2Fhistory%2Freceipt'),'history provides protected receipt URL');
         $proof=$http('/booking/history/receipt',null,['id'=>$retryId]);
         checkBooking($proof['status']===200 && str_contains($proof['headers'],'image/png') && str_starts_with($proof['body'],"\x89PNG"),'owner can read uploaded receipt through history endpoint');

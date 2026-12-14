@@ -81,11 +81,42 @@ function field_error(string $field, array $errors): string
         . '<span aria-hidden="true">!</span> ' . e($errors[$field]) . '</small>';
 }
 
+// Các form GET dùng cùng cách tuần tự hóa cho giá trị đơn và danh sách lựa chọn.
+function admin_filter_hidden_inputs(array $filters): string
+{
+    $html = '';
+    foreach ($filters as $name => $values) {
+        $name .= is_array($values) ? '[]' : '';
+        foreach ((array) $values as $value) {
+            if (!is_string($value) && !is_int($value)) continue;
+            $html .= '<input type="hidden" name="' . e($name) . '" value="' . e($value) . '">';
+        }
+    }
+    return $html;
+}
+
+function admin_filter_keys(array $fields): array
+{
+    $keys = [];
+    foreach ($fields as $name => $field) {
+        foreach ($field['names'] ?? [$name] as $key) $keys[$key] = true;
+    }
+    return $keys;
+}
+
+function admin_filter_number(string|int|float $value, string $unit = ''): string
+{
+    [$integer, $fraction] = array_pad(explode('.', (string) $value, 2), 2, '');
+    $decimal = rtrim($fraction, '0');
+    $grouped = preg_replace('/\B(?=(\d{3})+(?!\d))/', '.', $integer);
+    return $grouped . ($decimal !== '' ? ',' . $decimal : '') . ($unit !== '' ? ' ' . $unit : '');
+}
+
 // Preserve list context only for the existing paginated Admin catalogs.
 // Rebuild the destination from a fixed module and validated filters, never a client URL.
 function admin_context_url(string $path, ?array $filters = null): string
 {
-    if (!preg_match('~\A(/admin/(?:bo-mon|loai-san|co-so|san|bang-gia|dich-vu|companies|contracts|employees)|/(?:company|facility)/employees|/(?:company|facility|staff)/(?:co-so|san|bang-gia))(?:/(?:create|store|show|edit|update|delete|status))?\z~', $path, $match)) {
+    if (!preg_match('~\A(/admin/(?:bo-mon|loai-san|co-so|san|bang-gia|dich-vu|companies|contracts|employees)|/(?:company|facility)/employees|/(?:company|facility|staff)/(?:co-so|san|bang-gia|dich-vu))(?:/(?:create|store|show|edit|update|delete|status))?\z~', $path, $match)) {
         return url($path);
     }
     $listPath = $match[1];
@@ -103,19 +134,24 @@ function admin_context_url(string $path, ?array $filters = null): string
         }
     }
     [$links, $options] = match ($module) {
-        'bo-mon' => [[], ['trang_thai' => ['HOAT_DONG', 'NGUNG']]],
-        'loai-san' => [['ma_bo_mon'], ['trang_thai' => ['HOAT_DONG', 'NGUNG']]],
+        'bo-mon' => [[], ['trang_thai' => ['HOAT_DONG', 'NGUNG'], 'sort' => array_keys(App\Models\BoMon::SORTS)]],
         'co-so' => [['ma_cong_ty'], ['trang_thai' => ['HOAT_DONG', 'TAM_NGUNG']]],
-        'san' => [['ma_co_so', 'ma_loai_san'], ['trang_thai' => ['HOAT_DONG', 'BAO_TRI', 'TAM_NGUNG']]],
-        'bang-gia' => [['ma_co_so', 'ma_loai_san'], ['loai_ngay' => ['NGAY_THUONG', 'CUOI_TUAN'], 'trang_thai' => ['DANG_AP_DUNG', 'NGUNG']]],
-        'dich-vu' => [['ma_co_so'], ['loai_dich_vu' => array_keys(App\Services\DichVuService::TYPES), 'trang_thai' => array_keys(App\Services\DichVuService::STATES)]],
+        'san' => [['ma_co_so', 'ma_loai_san'], ['trang_thai' => ['HOAT_DONG', 'BAO_TRI', 'TAM_NGUNG'], 'sort' => array_keys(App\Services\AdminListService::CATALOG_SORTS)]],
+        'bang-gia' => [['ma_co_so', 'ma_loai_san'], ['loai_ngay' => ['NGAY_THUONG', 'CUOI_TUAN'], 'trang_thai' => ['DANG_AP_DUNG', 'NGUNG'], 'sort' => array_keys(App\Services\AdminListService::PRICE_SORTS)]],
+        'dich-vu' => [['ma_co_so'], ['loai_dich_vu' => array_keys(App\Services\DichVuService::TYPES), 'trang_thai' => array_keys(App\Services\DichVuService::STATES), 'sort' => array_keys(App\Services\AdminListService::PRICE_SORTS)]],
         default => [[], []],
     };
     try {
+        $sorts = $module === 'loai-san' ? array_keys(App\Services\AdminListService::CATALOG_SORTS) : ($options['sort'] ?? null);
+        if ($sorts !== null && isset($filters['sort']) && !in_array($filters['sort'], $sorts, true)) {
+            unset($filters['sort']);
+        }
         $filters = array_map(static fn($value) => is_int($value) ? (string) $value : $value, $filters);
         $query = in_array($module, ['companies', 'contracts', 'employees'], true)
             ? App\Services\AdminListService::managementFilters($listPath, $filters)
-            : App\Services\AdminListService::filters($filters, $links, $options);
+            : ($module === 'loai-san'
+                ? App\Services\AdminListService::courtTypeFilters($filters)
+                : App\Services\AdminListService::filters($filters, $links, $options));
         if ($module === 'dich-vu') {
             $unit = $filters['don_vi_tinh'] ?? '';
             if (!is_string($unit) || !mb_check_encoding($unit, 'UTF-8') || mb_strlen($unit) > 30 || preg_match('/\p{C}/u', $unit)) return url($path);
@@ -124,7 +160,7 @@ function admin_context_url(string $path, ?array $filters = null): string
     } catch (Core\HttpException $e) {
         return url($path);
     }
-    $query = array_filter($query, static fn($value, $key) => $value !== '' && !($key === 'page' && $value === 1) && !($key === 'per_page' && $value === 10) && !($key === 'sort' && $value === 'newest'), ARRAY_FILTER_USE_BOTH);
+    $query = array_filter($query, static fn($value, $key) => $value !== '' && $value !== [] && !($key === 'page' && $value === 1) && !($key === 'per_page' && $value === 10) && !($key === 'sort' && $value === 'newest'), ARRAY_FILTER_USE_BOTH);
     if (!$query) return url($path);
     $return = url($listPath) . '&' . http_build_query($query);
     return $path === $listPath ? $return : url($path) . '&return_to=' . rawurlencode($return);

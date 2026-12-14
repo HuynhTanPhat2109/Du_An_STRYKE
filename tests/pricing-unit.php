@@ -345,8 +345,11 @@ try {
         'loai_ngay' => 'NGAY_THUONG', 'trang_thai' => 'NGUNG', 'page' => '2', 'per_page' => '10']);
     $data = array_replace($data, $model->page($allFilters), ['filters' => $allFilters]);
     ob_start(); View::render('admin/bang-gia/index', $data); $filteredHtml = ob_get_clean();
-    preg_match('/rel="prev"[^>]*href="([^"]+)"/', $filteredHtml, $previousLink);
-    parse_str(parse_url(html_entity_decode($previousLink[1], ENT_QUOTES, 'UTF-8'), PHP_URL_QUERY), $previousQuery);
+    $paginationDocument = new DOMDocument();
+    $paginationDocument->loadHTML($filteredHtml, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $previousLink = (new DOMXPath($paginationDocument))->query('//nav//a[@rel="prev"]')->item(0);
+    checkPricing($previousLink instanceof DOMElement, 'previous pagination link exists');
+    parse_str((string) parse_url($previousLink->getAttribute('href'), PHP_URL_QUERY), $previousQuery);
     foreach (['q', 'ma_co_so', 'ma_loai_san', 'loai_ngay', 'trang_thai', 'per_page'] as $field) {
         checkPricing($previousQuery[$field] === (string) $allFilters[$field], 'pagination retains ' . $field);
     }

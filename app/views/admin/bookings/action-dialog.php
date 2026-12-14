@@ -43,7 +43,9 @@ $receipt = $receiptDetails[$id];
         <?php if ($action === 'confirm'): ?>
         <input type="hidden" name="confirmation_mode" value="receipt">
         <input type="hidden" name="receipt_version" value="<?= e($receipt['image']['version'] ?? '') ?>">
-        <p class="booking-action-note" role="status"><?= !$receipt['can_confirm'] ? e($receipt['reason'] ?? 'Chưa đủ điều kiện xác nhận.') : 'Chỉ xác nhận sau khi kiểm tra tài khoản nhận tiền và nhận đủ số tiền của booking.' ?></p>
+        <p class="booking-action-note" role="status"><?= !$receipt['can_confirm'] ? e($receipt['reason'] ?? 'Chưa đủ điều kiện xác nhận.') : 'Đối chiếu giao dịch trên tài khoản nhận tiền. Nếu chưa xác định được giao dịch hoặc có nhiều giao dịch cùng số tiền chưa phân biệt được, chọn Cần đối soát.' ?></p>
+        <div class="form-group"><label for="confirmed-txn-<?= $id ?>">Mã giao dịch trên sao kê</label><input class="form-control" id="confirmed-txn-<?= $id ?>" name="ma_giao_dich" minlength="3" maxlength="150" required></div>
+        <div class="form-group"><label for="confirmed-amount-<?= $id ?>">Số tiền thực nhận (đ)</label><input class="form-control" id="confirmed-amount-<?= $id ?>" name="so_tien_thuc_nhan" type="number" min="0.01" step="0.01" required></div>
         <?php elseif ($action === 'cancel'): ?>
         <h3><?= e($label) ?></h3>
         <p>Hủy đơn đang chờ và giải phóng sân. Thao tác này không thực hiện hoàn tiền.</p>
@@ -56,7 +58,7 @@ $receipt = $receiptDetails[$id];
         </div>
         <div class="form-group"><label for="note-<?= $action ?>-<?= $id ?>">Lý do đối soát *</label><textarea class="form-control" id="note-<?= $action ?>-<?= $id ?>" name="ly_do_doi_soat" maxlength="500" rows="3" required><?= e($values['ly_do_doi_soat'] ?? '') ?></textarea></div>
         <?php endif; ?>
-        <footer><button type="button" class="btn btn--outline" data-booking-close>Đóng</button><?php if ($action === 'confirm'): ?><a class="btn btn--outline" href="<?= e(url('/admin/bookings/show?id=' . $id) . '#booking-operations') ?>">Xem đối soát</a><?php endif; ?><button class="btn <?= $action === 'cancel' ? 'btn--outline' : 'btn--primary' ?>" type="submit"<?= $action === 'confirm' && !$receipt['can_confirm'] ? ' disabled' : '' ?>><?= e($label) ?></button></footer>
+        <footer><button type="button" class="btn btn--outline" data-booking-close>Đóng</button><?php if ($action === 'confirm'): ?><a class="btn btn--outline" href="<?= e(url('/admin/bookings/show?id=' . $id) . ($listDetailQuery ?? '') . '#booking-operations') ?>">Xem đối soát</a><?php endif; ?><button class="btn <?= $action === 'cancel' ? 'btn--outline' : 'btn--primary' ?>" type="submit"<?= $action === 'confirm' && !$receipt['can_confirm'] ? ' disabled' : '' ?>><?= e($label) ?></button></footer>
     </form>
     <?php endforeach; ?>
 </dialog>

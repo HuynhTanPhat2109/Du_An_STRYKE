@@ -4,7 +4,7 @@ namespace Core;
 
 final class View
 {
-    public static function render(string $template, array $data = []): void
+    public static function render(string $template, array $data = [], bool $fragment = false): void
     {
         // Template names must be constants in controllers, never request input.
         $file = dirname(__DIR__) . '/app/views/' . $template . '.php';
@@ -19,6 +19,10 @@ final class View
         } catch (\Throwable $e) {
             ob_end_clean();
             throw $e;
+        }
+        if ($fragment) {
+            echo $content;
+            return;
         }
         $isAccountPage = in_array($template, ['auth/account', 'auth/settings'], true);
         $isAdminAccount = $isAccountPage

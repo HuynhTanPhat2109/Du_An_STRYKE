@@ -12,7 +12,7 @@ $gender = $value($old, 'gioi_tinh');
 $accountChecked = !empty($old['cap_tai_khoan']);
 ?>
 <section class="container account-page catalog-page catalog-workspace workspace-page">
-    <header class="account-page__intro catalog-heading module-heading"><div><p class="eyebrow"><?= $isFacility ? 'Cơ sở' : 'Công ty' ?> / Nhân viên</p><h1 class="account-h1">Thêm nhân viên</h1><p class="module-subtitle">Thông tin nhân sự, phân công và tài khoản làm việc.</p></div><a class="btn btn--outline workspace-back admin-back-link" href="<?= e(admin_context_url($basePath . '/employees')) ?>">Quay lại danh sách</a></header>
+    <header class="account-page__intro catalog-heading module-heading"><div><p class="eyebrow"><?= $isFacility ? 'Cơ sở' : 'Công ty' ?> / Nhân viên</p><p class="module-subtitle">Thông tin nhân sự, phân công và tài khoản làm việc.</p></div><a class="btn btn--outline workspace-back admin-back-link" href="<?= e(admin_context_url($basePath . '/employees')) ?>">Quay lại danh sách</a></header>
     <form class="catalog-form module-form workspace-form" method="post" action="<?= e(admin_context_url($basePath . '/employees')) ?>">
         <?= csrf_field() ?>
                 <section class="module-form-card">

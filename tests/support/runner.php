@@ -64,6 +64,16 @@ final class BaselineRunner
             foreach (['app', 'bin', 'config', 'core', 'database', 'public', 'resources', 'routes', 'tests', 'vendor'] as $directory) {
                 $this->copy($this->root . '/' . $directory, $this->sandbox . '/' . $directory);
             }
+            // Existing application suites exercise the supported deployment phase.
+            // Keep the complete install script for the explicit fresh-vs-upgrade test.
+            $schemaFile = $this->sandbox . '/database/quanly_chuoi_san_the_thao.sql';
+            $target = file_get_contents($schemaFile);
+            $activation = strpos($target, '-- PRE-GIS: ACTIVATE');
+            if ($activation === false || file_put_contents($this->sandbox . '/tmp/pre-gis-target.sql', $target) === false
+                || file_put_contents($schemaFile, substr($target, 0, $activation)) === false) {
+                throw new RuntimeException('Could not prepare isolated expansion and target schema profiles.');
+            }
+            echo 'Application regression schema: expand. Full installation: pre-gis-migration suite.' . PHP_EOL;
             $proxy = stream_socket_server('tcp://127.0.0.1:0');
             if (!$proxy) {
                 throw new RuntimeException('Cannot reserve the local proxy sink.');

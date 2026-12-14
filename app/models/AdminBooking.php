@@ -19,6 +19,11 @@ final class AdminBooking
         return $rows;
     }
 
+    public function amountBounds(array $scope): array
+    {
+        return AdminList::amountBounds($this->pdo, ' FROM dat_san b JOIN co_so cs ON cs.ma_co_so = b.ma_co_so JOIN khach_hang k ON k.ma_khach_hang = b.ma_khach_hang', 'b.tong_tien_tam_tinh', $scope);
+    }
+
     /**
      * Lấy danh sách booking có phân trang, lọc đa tiêu chí và phân quyền phạm vi.
      *
@@ -104,6 +109,12 @@ final class AdminBooking
             $params['q_ref'] = $keyword;
             $params['q_name'] = $keyword;
             $params['q_phone'] = $keyword;
+        }
+
+        foreach (['amount_min' => '>=', 'amount_max' => '<='] as $key => $operator) {
+            if (($filters[$key] ?? '') === '') continue;
+            $where[] = "b.tong_tien_tam_tinh $operator :$key";
+            $params[$key] = $filters[$key];
         }
 
         $whereClause = $where ? ' WHERE ' . implode(' AND ', $where) : '';

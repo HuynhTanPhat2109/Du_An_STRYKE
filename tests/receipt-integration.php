@@ -77,9 +77,13 @@ try {
     checkReceipt(count(array_filter($results,fn($r)=>$r['ok']))===1,'simultaneous duplicate receipts: exactly one committed');
     checkReceipt($model->find($id)['trang_thai_dat_san']==='CHO_XAC_NHAN' && $payments->getPaymentByBooking($id)['trang_thai']==='CHO_THANH_TOAN','receipt does not mark payment successful');
     checkReceipt($model->find($id)['het_han_giu_san_luc']===$original['het_han_giu_san_luc'],'receipt never extends deadline');
-    $pdo->exec("UPDATE dat_san SET bat_dau_giu_san_luc=NOW()-INTERVAL 3 DAY,het_han_giu_san_luc=NOW()-INTERVAL 3 DAY+INTERVAL 6 MINUTE WHERE ma_dat_san=$id");
+    $overdue=$create(14,false);
+    $booking->acceptReceipt($overdue,$customer,$image($overdue));
+    $pdo->exec("UPDATE dat_san SET bat_dau_giu_san_luc=NOW()-INTERVAL 3 DAY,het_han_giu_san_luc=NOW()-INTERVAL 3 DAY+INTERVAL 6 MINUTE WHERE ma_dat_san=$overdue");
+    checkReceipt($model->expire($overdue)===1 && $model->find($overdue)['trang_thai_dat_san']==='HET_HAN'
+        && $payments->getPaymentByBooking($overdue)['trang_thai']==='CAN_DOI_SOAT','three-day review releases its hold and preserves the transfer for reconciliation');
     $deadline=$model->find($id)['het_han_giu_san_luc'];
-    checkReceipt($booking->expirePending()===0 && $model->reserved($svc,date('Y-m-d H:i:s'))===2,'three-day review survives expiry and retains inventory');
+    checkReceipt($booking->expirePending()===0 && $model->reserved($svc,date('Y-m-d H:i:s'))===2,'only live review retains inventory');
     checkReceipt((int)$pdo->query("SELECT so_luong_ton FROM dich_vu WHERE ma_dich_vu=$svc")->fetchColumn()===4,'receipt did not deduct physical stock');
     checkReceipt(!executeAction($pdo,['checkout',[$customer,bin2hex(random_bytes(32)),$pick(6),$none,'']])['ok'],'awaiting review blocks another checkout');
     $browser=new App\Models\CourtBrowser($pdo);$facilityRow=$browser->facilities(['ma_co_so'=>(string)$facility])[0];

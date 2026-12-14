@@ -4,11 +4,12 @@ $detailPath = ($managementRoot ?? '/admin') . '/co-so'; $detailLabel = 'Cơ sở
 $detailTitle = $item['ten_co_so']; $detailId = $item['ma_co_so']; $detailCanEdit = $canWrite ?? true;
 $detailStatusLabel = $item['trang_thai'] === 'HOAT_DONG' ? 'Hoạt động' : 'Tạm ngừng';
 ?>
+<?php $workspaceTitle = $detailTitle; ?>
 <section class="container catalog-page catalog-workspace detail-page workspace-page">
     <?php if ($facilityProfile ?? false): ?>
         <header class="detail-heading">
             <p class="eyebrow">STRYKE / Thông tin cơ sở</p>
-            <div class="detail-title"><h1><?= e($detailTitle) ?></h1><span class="catalog-status" data-status="<?= e($item['trang_thai']) ?>"><?= e($detailStatusLabel) ?></span></div>
+            <div class="detail-title"><span class="catalog-status" data-status="<?= e($item['trang_thai']) ?>"><?= e($detailStatusLabel) ?></span></div>
             <?php if ($detailCanEdit): ?><a class="btn btn--primary detail-edit" href="<?= e(url($detailPath . '/edit') . '&id=' . $detailId) ?>">Chỉnh sửa thông tin</a><?php endif; ?>
         </header>
     <?php else: require dirname(__DIR__) . '/partials/detail-header.php'; endif; ?>

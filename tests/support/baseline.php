@@ -115,9 +115,9 @@ function baselineReceiptFixture(int $booking): string
     return 'receipts/' . $filename;
 }
 
-function baselineSchema(PDO $pdo): void
+function baselineSchema(PDO $pdo, ?string $sql = null): void
 {
-    $sql = file_get_contents(dirname(__DIR__, 2) . '/database/quanly_chuoi_san_the_thao.sql');
+    $sql ??= file_get_contents(dirname(__DIR__, 2) . '/database/quanly_chuoi_san_the_thao.sql');
     $sql = preg_replace('/^CREATE DATABASE\b[^;]+;|^USE\s+quanly_chuoi_san_the_thao\s*;/mi', '', $sql);
     if (preg_match('/^\s*(?:USE|CREATE\s+DATABASE|DROP\s+DATABASE)\b/im', $sql)) {
         throw new BaselineFixtureError('Unexpected database selection in the SQL dump.');
