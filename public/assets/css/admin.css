@@ -14,23 +14,351 @@
 .page-admin a.admin-menu__item:hover { color: #d7f2c5; background: #203b2b; }
 .page-admin a.admin-menu__item.is-active { color: #13251b; background: #b7ef7c; font-weight: 600; }
 .page-admin .admin-menu__item.is-disabled { color: #98ac9d; cursor: default; }
-.page-admin .admin-sidebar__footer { display: flex; align-items: center; gap: 9px; padding: 18px 24px; border-top: 1px solid #ffffff12; color: #a8bbaa; font-size: 12px; }
+/* Giữ ổn định chiều rộng khi khóa cuộn trang */
+html:has(body.page-admin) {
+    scrollbar-gutter: stable;
+}
+/* Nút thu gọn cạnh logo và đăng xuất ở cuối sidebar. */
+.page-admin .admin-sidebar__footer {
+    display: flex;
+    padding: 12px 22px;
+    border-top: 1px solid #ffffff12;
+}
+.page-admin .admin-sidebar__toggle,
+.page-admin .admin-sidebar__logout {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #c5d7c9;
+    cursor: pointer;
+}
+.page-admin .admin-sidebar__toggle:hover,
+.page-admin .admin-sidebar__logout:hover { background: #203b2b; color: #e9f0e9; }
+.page-admin .admin-sidebar__toggle:focus-visible,
+.page-admin .admin-sidebar__logout:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.page-admin .admin-sidebar__toggle svg,
+.page-admin .admin-sidebar__logout svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+@media (min-width: 1024px) {
+    .page-admin.sidebar-compact .admin-sidebar__footer { justify-content: center; padding-inline: 8px; }
+    .page-admin.sidebar-compact .admin-sidebar__toggle { width: 28px; }
+    .page-admin.sidebar-compact .admin-sidebar__toggle svg { transform: rotate(180deg); }
+}
 .page-admin .admin-main { min-width: 0; display: flex; flex-direction: column; }
-.page-admin .admin-topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 18px; min-height: 84px; padding: 16px 36px; border-bottom: 1px solid var(--border); background: #fff; }
-.page-admin .admin-topbar__heading { min-width: 0; }
-.page-admin .admin-topbar__label { margin-bottom: 2px; color: var(--muted); font-size: 13px; font-weight: 600; line-height: 1.4; text-transform: uppercase; letter-spacing: .06em; }
-.page-admin .admin-topbar__title { overflow: hidden; color: var(--text); font-size: 17px; font-weight: 600; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
-.page-admin .admin-topbar .account-menu__trigger > svg:first-child { width: 20px; height: 20px; }
-.page-admin .account-menu { flex: 0 0 auto; width: auto; margin-left: auto; }
-.page-admin .account-menu__trigger { width: auto; border-color: var(--border); background: #f7faf7; color: var(--text); }
-.page-admin .account-menu__trigger:hover, .page-admin .account-menu[open] .account-menu__trigger { border-color: #90b59a; color: var(--primary); }
-.page-admin .account-menu__panel { position: absolute; top: calc(100% + 10px); right: 0; width: min(260px, calc(100vw - 32px)); margin-top: 0; border-color: var(--border); background: #fff; box-shadow: 0 12px 35px #17332315; }
-.page-admin .account-menu__panel a:hover, .page-admin .account-menu__panel button:hover, .page-admin .account-menu__panel a:focus-visible, .page-admin .account-menu__panel button:focus-visible { background: #edf6e9; color: var(--primary); }
 .page-admin .admin-main main { padding: 36px; }
+
+/* ==================== Admin Header ==================== */
+
+.page-admin .admin-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 1200px;
+    min-height: 42px;
+    margin: 0 auto 30px;
+}
+
+.page-admin .admin-main main:has(.admin-workspace > .admin-ui) > .admin-header {
+    max-width: none;
+}
+
+.page-admin .admin-header__heading,
+.page-admin .admin-header__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.page-admin .admin-header__heading {
+    min-width: 0;
+}
+
+.page-admin .admin-header__title {
+    margin: 0;
+    color: var(--admin-ui-text, var(--text));
+    font-size: var(--admin-ui-heading-size, 26px);
+    font-weight: var(--admin-ui-heading-weight, 650);
+    letter-spacing: -.03em;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.page-admin .admin-header__actions {
+    flex: none;
+}
+
+/* Các nút thao tác trên Header */
+
+.page-admin .admin-header__icon,
+.page-admin .admin-header .admin-menu-toggle {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 45px;
+    height: 45px;
+    padding: 0;
+    border: 0;
+    border-radius: 18px;
+    background: var(--admin-ui-card, var(--surface));
+    color: var(--admin-ui-primary, var(--primary));
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.page-admin .admin-header__icon:not(:disabled):hover,
+.page-admin .admin-header .admin-menu-toggle:hover {
+    background: #e6ede8;
+}
+
+.page-admin .admin-header__icon:disabled {
+    color: #69756d;
+    cursor: default;
+}
+
+.page-admin .admin-header__icon svg {
+    width: 19px;
+    height: 19px;
+    stroke: currentColor;
+    stroke-width: 1.65;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+
+/* ==================== Account Dropdown ==================== */
+
+.page-admin .admin-account {
+    position: relative;
+    flex: none;
+    margin-left: 10px;
+}
+
+/* Nút mở menu tài khoản */
+
+.page-admin .admin-account-trigger {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    border-radius: 8px;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+}
+
+.page-admin .admin-account-trigger::-webkit-details-marker {
+    display: none;
+}
+
+/* Avatar */
+
+.page-admin .admin-header__avatar {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #dcebe1;
+    color: #253d30;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.page-admin .admin-account-trigger:hover .admin-header__avatar,
+.page-admin .admin-account[open] .admin-header__avatar {
+    background: #ccdfd2;
+}
+
+/* Tên tài khoản */
+
+.page-admin .admin-account-name {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--admin-ui-text, var(--text));
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* Thuộc tính SVG dùng chung trong menu */
+
+.page-admin .admin-account-chevron,
+.page-admin .admin-account-item svg {
+    flex-shrink: 0;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Mũi tên dropdown */
+
+.page-admin .admin-account-chevron {
+    width: 14px;
+    height: 14px;
+    color: var(--admin-ui-muted, var(--muted));
+    transition: transform 150ms ease;
+}
+
+.page-admin .admin-account[open] .admin-account-chevron {
+    transform: rotate(180deg);
+}
+
+/* Khung dropdown */
+
+.page-admin .admin-account-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 40;
+    width: 220px;
+    max-width: calc(100vw - 32px);
+    padding: 6px;
+    box-sizing: border-box;
+    border: 1px solid var(--admin-ui-border, var(--border));
+    border-radius: 10px;
+    background: var(--admin-ui-card, var(--surface));
+    box-shadow: 0 6px 24px rgb(23 25 29 / 8%);
+}
+
+/* Các mục trong dropdown */
+
+.page-admin .admin-account-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--admin-ui-text, var(--text));
+    font: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 150ms ease;
+}
+
+.page-admin .admin-account-item svg {
+    width: 18px;
+    height: 18px;
+}
+
+.page-admin .admin-account-item:hover {
+    background: #f3f4f6;
+    text-decoration: none;
+}
+
+/* Đường phân cách */
+
+.page-admin .admin-account-divider {
+    height: 0.5px;
+    margin: 5px 4px;
+    background: var(--admin-ui-border, var(--border));
+}
+
+/* Đăng xuất */
+
+.page-admin .admin-account-dropdown form {
+    margin: 0;
+}
+
+.page-admin .admin-account-logout {
+    color: var(--danger);
+}
+
+.page-admin .admin-account-logout:hover {
+    background: #fef2f2;
+}
+
+/* Focus khi điều hướng bằng bàn phím */
+
+.page-admin .admin-header__icon:focus-visible,
+.page-admin .admin-header .admin-menu-toggle:focus-visible,
+.page-admin .admin-account-trigger:focus-visible,
+.page-admin .admin-account-item:focus-visible {
+    outline: 2px solid var(--admin-ui-primary, var(--primary));
+    outline-offset: 2px;
+}
+
+
+/* ==================== Header Responsive ==================== */
+
+@media (max-width: 767px) {
+    .page-admin .admin-account-name {
+        display: none;
+    }
+
+    .page-admin .admin-account-trigger {
+        gap: 5px;
+    }
+
+    .page-admin .admin-account {
+        margin-left: 4px;
+    }
+}
+
+@media (max-width: 600px) {
+    .page-admin .admin-header {
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .page-admin .admin-header__title {
+        font-size: clamp(17px, 5vw, 22px);
+    }
+
+    .page-admin .admin-header__actions {
+        gap: 5px;
+    }
+
+    .page-admin .admin-header__icon,
+    .page-admin .admin-header .admin-menu-toggle,
+    .page-admin .admin-header__avatar {
+        width: 36px;
+        height: 36px;
+    }
+
+    .page-admin .admin-header__icon {
+        border-radius: 12px;
+    }
+
+    .page-admin .admin-header__avatar {
+        font-size: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page-admin .admin-account-chevron,
+    .page-admin .admin-account-item {
+        transition: none;
+    }
+}
+
 .page-admin .admin-main .container { width: 100%; max-width: 1200px; }
 .page-admin .catalog-page, .page-admin .account-page { padding-block: 0; }
 .page-admin .catalog-nav { display: none; }
-.page-admin .catalog-heading h1, .page-admin .account-h1 { font-size: clamp(26px, 3vw, 38px) !important; letter-spacing: -.04em; overflow-wrap: anywhere; }
 .page-admin .account-card, .page-admin .catalog-form, .page-admin .catalog-delete, .page-admin .catalog-details, .page-admin .catalog-table-wrap, .page-admin .table-responsive { background: #fff; border: 1px solid var(--border); border-radius: 14px; }
 .page-admin .account-sidebar { background: #fff; }
 .page-admin .account-identity .profile-avatar { background: #edf7e5; color: #317044; }
@@ -83,8 +411,8 @@
 .page-admin .admin-quick-link svg { flex-shrink: 0; }
 .page-admin .admin-footer { margin-top: auto; padding: 20px 36px; border-top: 1px solid var(--border); font-size: 13px; font-weight: 750; }
 .page-admin .admin-footer > span:last-child { margin-left: 12px; color: var(--muted); font-size: 11px; font-weight: 400; }
-.page-admin .admin-menu-toggle, .page-admin .admin-sidebar__close { display: none; align-items: center; justify-content: center; width: 40px; height: 40px; flex: 0 0 40px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); }
-.page-admin .admin-menu-toggle svg, .page-admin .admin-sidebar__close svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.page-admin .admin-header .admin-menu-toggle svg,
+.page-admin .admin-sidebar__close svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .page-admin .admin-backdrop { display: none; }
 @media (max-width: 1023px) {
   .page-admin .admin-shell { grid-template-columns: minmax(0, 1fr); }
@@ -94,20 +422,12 @@
   .page-admin.sidebar-enhanced .admin-sidebar__nav { overflow-y: auto; }
   .page-admin.sidebar-enhanced.sidebar-open .admin-sidebar { transform: translateX(0); }
   .page-admin.sidebar-open { overflow: hidden; }
-  .page-admin.sidebar-enhanced .admin-menu-toggle, .page-admin.sidebar-enhanced .admin-sidebar__close { display: inline-flex; }
-  .page-admin .admin-sidebar__close { width: 32px; height: 32px; flex-basis: 32px; padding: 5px; border-color: #48654e; background: transparent; color: #e9f0e9; }
+  .page-admin .admin-sidebar__close { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: 0 0 32px; padding: 5px; border: 1px solid #48654e; border-radius: 8px; background: transparent; color: #e9f0e9; }
   .page-admin .admin-backdrop { position: fixed; inset: 0; z-index: 50; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: #0c1d1380; cursor: default; }
-  .page-admin .admin-topbar { min-height: 76px; padding: 16px 24px; }
   .page-admin .admin-main main { padding: 28px 24px; }
   .page-admin .admin-footer { padding-inline: 24px; }
 }
 @media (max-width: 600px) {
-  .page-admin .admin-topbar { gap: 10px; padding: 14px 16px; }
-  .page-admin .admin-topbar__label { display: none; }
-  .page-admin .admin-topbar__title { font-size: 15px; }
-  .page-admin .account-menu__trigger { gap: 7px; padding: 7px 9px; }
-  .page-admin .account-menu__name { max-width: 80px; font-size: 12px; }
-  .page-admin .admin-topbar .account-menu__name { max-width: 90px; font-size: 14px; }
   .page-admin .admin-main main { padding: 26px 16px; }
   .page-admin .admin-stats, .page-admin .admin-quick__links { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .page-admin .admin-stat, .page-admin .admin-quick, .page-admin .catalog-delete, .page-admin .catalog-details, .page-admin .account-page > form { padding: 22px; }
@@ -227,7 +547,6 @@
 .page-admin .service-stock-mode label { display: block; margin-block: 6px; font-size: 13px; }
 /* Shared catalog/franchise typography; customer and personal account pages retain their styles. */
 .page-admin .catalog-workspace { --type-title: 30px; --type-card: 19px; --type-body: 15px; --type-label: 14px; --type-small: 13px; font-size: var(--type-body); line-height: 1.55; }
-.page-admin .catalog-workspace .catalog-heading h1, .page-admin .catalog-workspace .account-h1 { font-size: clamp(26px, 3vw, var(--type-title)) !important; line-height: 1.25; letter-spacing: -.035em; }
 .page-admin .catalog-workspace .eyebrow { font-size: var(--type-small); letter-spacing: .08em; }
 .page-admin .catalog-workspace .btn { min-height: 44px; gap: 8px; font-size: var(--type-label); font-weight: 600; text-decoration: none; }
 .page-admin .catalog-workspace .btn svg, .page-admin .detail-back svg { width: 18px; height: 18px; flex: 0 0 18px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -323,7 +642,6 @@
 .page-admin .catalog-workspace .company-actions .list-action--activate:hover { border-color: #b4d0a5; background: #dfeeda; }
 .page-admin .detail-page { width: 100%; max-width: 1080px; margin-inline: auto; padding-block: 0; font-size: 16px; line-height: 1.55; }
 .page-admin .admin-main .detail-page { max-width: 1080px; }
-.page-admin .detail-breadcrumb { display: flex; flex-wrap: wrap; gap: 6px 9px; margin: 0 0 16px; color: var(--muted); font-size: 14px; }
 .page-admin .detail-page a:not(.btn) { color: var(--primary); text-decoration: none; }
 .page-admin .detail-page a:not(.btn):hover { color: var(--primary-hover); text-decoration: underline; text-underline-offset: 3px; }
 .page-admin .catalog-workspace a:focus-visible, .page-admin .catalog-workspace button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
@@ -331,7 +649,6 @@
 .page-admin .detail-back { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; line-height: 1.5; }
 .page-admin .detail-back svg, .page-admin .detail-edit svg { width: 18px; height: 18px; flex: 0 0 18px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .page-admin .detail-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; min-width: 0; }
-.page-admin .detail-title h1 { margin: 0; min-width: 0; font-size: 30px; font-weight: 700; line-height: 1.25; letter-spacing: -.035em; overflow-wrap: anywhere; }
 .page-admin .detail-page .detail-edit { width: max-content; min-width: 144px; min-height: 44px; padding-inline: 16px; gap: 8px; white-space: nowrap; }
 .page-admin .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
 .page-admin .detail-card { min-width: 0; padding: 24px; border: 1px solid var(--border); border-radius: 14px; background: #fff; box-shadow: 0 3px 12px #17332303; }
@@ -385,11 +702,9 @@
 }
 @media (max-width: 600px) {
   .page-admin .detail-heading { gap: 12px; padding-bottom: 18px; margin-bottom: 20px; }
-  .page-admin .detail-title h1 { font-size: 28px; }
   .page-admin .detail-page .detail-edit { min-width: 132px; padding-inline: 12px; }
   .page-admin .detail-fields:not(.detail-fields--metrics) { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .page-admin .detail-card, .page-admin .detail-page .detail-action-panel { padding: 20px; }
-  .page-admin .detail-breadcrumb { font-size: 13px; }
   .page-admin .detail-action-panel__row { gap: 16px; }
 }
 @media (min-width: 601px) and (max-width: 1023px) {
@@ -494,4 +809,62 @@
 
 .admin-receipt-preview .admin-receipt-footer a:hover {
     text-decoration: underline !important;
+}
+
+/* Opt-in content tokens. Add admin-ui to a module root or its own dialog.
+   Existing workspace, sidebar and topbar variables keep their current values. */
+.page-admin .admin-main main:has(.admin-workspace > .admin-ui),
+.page-admin .admin-workspace .admin-ui,
+.page-admin dialog.admin-ui {
+    --admin-ui-page: #f0f2f5;
+    --admin-ui-card: #fff;
+    --admin-ui-primary: #253d30;
+    --admin-ui-table-header: #e7ebf0;
+    --admin-ui-text: #17191d;
+    --admin-ui-muted: #737780;
+    --admin-ui-border: #dce0e5;
+    --admin-ui-success-bg: #d4efdf;
+    --admin-ui-warning-bg: #fce8cc;
+    --admin-ui-info-bg: #dce5fc;
+    --admin-ui-danger-bg: #fce1e4;
+    --admin-ui-radius-card: 14px;
+    --admin-ui-radius-control: 15px;
+    --admin-ui-control-height: 42px;
+    --admin-ui-heading-size: 26px;
+    --admin-ui-heading-weight: 650;
+    --admin-ui-table-size: 14px;
+    --admin-ui-table-heading-size: 13px;
+    --admin-ui-row-height: 48px;
+    --admin-ui-space-1: 4px;
+    --admin-ui-space-2: 8px;
+    --admin-ui-space-3: 12px;
+    --admin-ui-space-4: 16px;
+    --admin-ui-space-5: 24px;
+    --admin-ui-space-6: 32px;
+}
+
+/* Content layout for modules migrated to the CRM components. */
+.page-admin .admin-main main:has(.admin-workspace > .admin-ui) {
+    background: var(--admin-ui-page);
+    padding: 28px 32px 40px;
+}
+.page-admin .admin-main .admin-workspace:has(> .admin-ui) {
+    width: 100%;
+    max-width: none;
+}
+.page-admin .admin-workspace .admin-ui {
+    width: 100%;
+    min-width: 0;
+    color: var(--admin-ui-text);
+    font-size: 14px;
+    line-height: 1.5;
+}
+.page-admin .admin-workspace .admin-ui--form {
+    max-width: 920px;
+    margin-inline: auto;
+}
+@media (max-width: 767px) {
+    .page-admin .admin-main main:has(.admin-workspace > .admin-ui) {
+        padding: 24px 16px 32px;
+    }
 }

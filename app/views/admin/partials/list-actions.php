@@ -23,11 +23,12 @@ $icons = [
 $rowMenuId = 'row-actions-' . str_replace('/', '-', trim($listPath, '/')) . '-' . $recordId;
 $rowMenuLabel = $row['ten_bang_gia'] ?? $row['ten_dich_vu'] ?? $row['ten_bo_mon'] ?? $row['ten_loai_san'] ?? $row['ten_co_so'] ?? $row['ten_san'] ?? 'bản ghi';
 $rowMenuHasForms = false;
-$rowMenuUsePopover = $serviceActions || str_ends_with($listPath, '/bang-gia');
+$rowMenuUsePopover = ($listUi ?? '') === 'modern' || $serviceActions || str_ends_with($listPath, '/bang-gia');
 ob_start();
 ?>
     <?php foreach ($buttons as [$kind, $label, $href]): ?>
-        <a class="list-action list-action--<?= e($kind) ?>" href="<?= e($href) ?>" title="<?= e($label) ?>"<?= $rowMenuUsePopover ? ' role="menuitem"' : '' ?>>
+        <?php $actionModalId = match ($kind) { 'edit' => $formModalId ?? null, 'delete' => $deleteModalId ?? null, default => null }; ?>
+        <a class="list-action list-action--<?= e($kind) ?>" href="<?= e($href) ?>" title="<?= e($label) ?>"<?php if ($actionModalId): ?> data-form-modal-open="<?= e($actionModalId) ?>"<?php endif; ?><?= $rowMenuUsePopover ? ' role="menuitem"' : '' ?>>
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><?= $icons[$kind] /* Fixed SVG paths only. */ ?></svg><span><?= e(!$rowMenuUsePopover && $kind === 'view' ? 'Xem' : $label) ?></span>
         </a>
     <?php endforeach; ?>

@@ -87,7 +87,7 @@ final class DichVuService
 
     public function filters(array $query): array
     {
-        $filters = AdminListService::filters($query, ['ma_co_so'], ['loai_dich_vu' => array_keys(self::TYPES), 'trang_thai' => array_keys(self::STATES)]);
+        $filters = AdminListService::filters($query, ['ma_co_so'], ['loai_dich_vu' => array_keys(self::TYPES), 'trang_thai' => array_keys(self::STATES), 'sort' => array_keys(AdminListService::PRICE_SORTS)]);
         $unit = $query['don_vi_tinh'] ?? '';
         if (!is_string($unit) || !mb_check_encoding($unit, 'UTF-8') || mb_strlen($unit) > 30 || preg_match('/\p{C}/u', $unit)) throw new HttpException(422, 'Bộ lọc đơn vị tính không hợp lệ.');
         if ($filters['ma_co_so'] !== '' && !$this->services->facility((int) $filters['ma_co_so'], $this->scope)) throw new HttpException(403, 'Cơ sở nằm ngoài phạm vi được phép.');

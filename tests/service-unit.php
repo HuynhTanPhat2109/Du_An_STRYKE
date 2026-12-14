@@ -62,7 +62,10 @@ final class ServiceMemoryStatement extends PDOStatement
                 if (isset($p['keyword'])) { $needle = strtr(substr($p['keyword'], 1, -1), ['!!' => '!', '!%' => '%', '!_' => '_']); if (mb_stripos($r['ten_dich_vu'], $needle) === false) return false; }
                 return true;
             });
-            if (str_starts_with($sql, 'SELECT COUNT(*)')) $this->rows = [[count($rows)]];
+            if (str_starts_with($sql, 'SELECT COUNT(*) AS total,')) {
+                $states = array_count_values(array_column($rows, 'trang_thai'));
+                $this->rows = [['total' => count($rows), 'active' => $states['DANG_CUNG_CAP'] ?? 0, 'inactive' => $states['NGUNG'] ?? 0]];
+            } elseif (str_starts_with($sql, 'SELECT COUNT(*)')) $this->rows = [[count($rows)]];
             elseif (str_starts_with($sql, 'SELECT DISTINCT')) { $units = array_unique(array_column($rows, 'don_vi_tinh')); sort($units); $this->rows = array_map(fn($u) => [$u], $units); }
             else { usort($rows, fn($a, $b) => $b['ma_dich_vu'] <=> $a['ma_dich_vu']); $rows = array_slice($rows, $p['offset'] ?? 0, $p['limit'] ?? count($rows)); $this->rows = array_map(fn($r) => str_starts_with($sql, 'SELECT d.* FROM') ? $r : $this->db->joined($r), $rows); }
         } elseif (str_starts_with($sql, 'SELECT c.so_luong FROM chi_tiet_dich_vu_dat c')) {
@@ -256,10 +259,16 @@ try {
             serviceCheck(!str_contains($html, '<script>unsafe</script>'), 'escaped text');
             if ($role !== 'QUAN_TRI_TAP_DOAN') serviceCheck(!str_contains($html, '>Đặt sân</a>') && str_contains($html, 'page-admin'), 'internal service workspace has no customer booking nav');
             if ($page === 'index') {
-                serviceCheck(str_contains($html, 'Tìm kiếm') && str_contains($html, 'Đặt lại') && !str_contains($html, '<caption>'), 'shared list UI');
-                $firstNumber = $xpath->query('//main//tbody//td[contains(concat(" ", normalize-space(@class), " "), " list-stt ")]')->item(0);
+                serviceCheck($xpath->query('//main//input[@data-list-search-input]')->length === 1
+                    && $xpath->query('//main//button[@data-filter-drawer-open]')->length === 1 && !str_contains($html, '<caption>'), 'shared list UI');
+                $firstNumber = $xpath->query('//main//tbody//td[contains(concat(" ", normalize-space(@class), " "), " ui-col-index ")]')->item(0);
                 serviceCheck($firstNumber !== null && trim($firstNumber->textContent) === '11' && str_contains($html, 'per_page=10'), 'STT and pagination');
-                serviceCheck($xpath->query('//main//a[@href="' . url($base . '/create') . '"]')->length === ($role !== 'NHAN_VIEN' ? 1 : 0), 'create route only visible to writers');
+                $createLinks = $xpath->query('//main//a[@data-list-search-link="create"]');
+                serviceCheck($createLinks->length === ($role !== 'NHAN_VIEN' ? 1 : 0), 'create route only visible to writers');
+                if ($createLinks->length) {
+                    parse_str((string) parse_url($createLinks->item(0)->getAttribute('href'), PHP_URL_QUERY), $createQuery);
+                    serviceCheck(($createQuery['route'] ?? '') === $base . '/create', 'create retains the role route');
+                }
                 if ($role === 'NHAN_VIEN') serviceCheck(!str_contains($html, 'list-action--edit') && !str_contains($html, 'list-action--stop'), 'staff no write actions');
                 $firstRow = $xpath->query('//main//tbody/tr')->item(0);
                 $headers = $xpath->query('//main//table/thead/tr/th');
@@ -282,9 +291,11 @@ try {
         }
         foreach ([10, 20, 50] as $size) {
             $_GET = ['page' => '2', 'per_page' => (string) $size];
+            $_SERVER['HTTP_X_ADMIN_LIST_FRAGMENT'] = '1';
             ob_start(); $router->dispatch('GET', $base); $html = ob_get_clean();
+            unset($_SERVER['HTTP_X_ADMIN_LIST_FRAGMENT']);
             $xpath = serviceDocument($html);
-            $numbers = array_map(static fn(DOMNode $node): int => (int) trim($node->textContent), iterator_to_array($xpath->query('//main//tbody//td[contains(concat(" ", normalize-space(@class), " "), " list-stt ")]')));
+            $numbers = array_map(static fn(DOMNode $node): int => (int) trim($node->textContent), iterator_to_array($xpath->query('//tbody[@data-list-search-region="rows"]//td[contains(concat(" ", normalize-space(@class), " "), " ui-col-index ")]')));
             $count = $role === 'QUAN_TRI_TAP_DOAN' ? 53 : ($role === 'QUAN_LY_CONG_TY' ? 36 : 18);
             $pageNumber = min(2, (int) ceil($count / $size)); $start = ($pageNumber - 1) * $size + 1;
             serviceCheck($numbers === range($start, min($pageNumber * $size, $count)), "$role consecutive STT at size $size");

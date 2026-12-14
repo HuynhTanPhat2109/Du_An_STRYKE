@@ -1,8 +1,23 @@
+/* CSS riêng của trang chờ thanh toán. Component nút và layout dùng stylesheet chung. */
 
-/* Customer waiting screen only. Submit button keeps its existing component styles. */
-body:has(.payment-checkout) { background: #fff; }
-.payment-checkout [hidden] { display: none !important; }
-.payment-checkout button { font-family: inherit; }
+/* Bố cục và phạm vi trang */
+:where(.payment-checkout) .stryke-expired-btns a:focus-visible {
+    outline: 3px solid #d9ff96;
+    outline-offset: 4px;
+}
+
+body:has(.payment-checkout) {
+    background: #fff;
+}
+
+.payment-checkout [hidden] {
+    display: none !important;
+}
+
+.payment-checkout button {
+    font-family: inherit;
+}
+
 .booking-page.payment-checkout {
     --bk-text: #15352b;
     --bk-muted: #61716b;
@@ -17,13 +32,7 @@ body:has(.payment-checkout) { background: #fff; }
     width: 100%;
     box-sizing: border-box;
 }
-.payment-checkout .stryke-countdown-banner {
-    display: flex; align-items: center; justify-content: center; gap: 14px;
-    min-height: 44px; padding: 7px 12px; margin: 0;
-    border: 0; border-radius: 0; box-shadow: none; background: #e7f8e7;
-}
-.payment-checkout .stryke-countdown-label { margin: 0; color: #205b2b; font-size: 14px; }
-.payment-checkout .stryke-countdown-time { color: #147124; font-size: 23px; letter-spacing: 0; }
+
 .payment-checkout .stryke-checkout-container {
     width: 100%;
     max-width: none;
@@ -31,17 +40,83 @@ body:has(.payment-checkout) { background: #fff; }
     padding: 20px 24px 0;
     box-sizing: border-box;
 }
+
 .payment-checkout .stryke-checkout-grid {
     display: grid;
     grid-template-columns: minmax(0, 6fr) minmax(0, 4fr);
     gap: 16px 24px;
     align-items: start;
 }
-.payment-checkout .stryke-col-left { grid-column: 1; min-width: 0; }
-.payment-checkout .stryke-col-right { grid-column: 2; grid-row: 1 / span 2; min-width: 0; }
-.payment-checkout .payment-checkout-upload { grid-column: 1; min-width: 0; padding-top: 12px; }
-.payment-checkout .stryke-section-heading { margin: 0 0 4px; font-size: 16px }
-.payment-checkout .stryke-checkout-card{
+
+.payment-checkout .stryke-col-left {
+    grid-column: 1;
+    min-width: 0;
+}
+
+.payment-checkout .stryke-col-right {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    min-width: 0;
+}
+
+.payment-checkout :is(button,a,input):focus-visible {
+    outline: 2px solid #137329;
+    outline-offset: 3px;
+}
+
+
+/* Đồng hồ giữ sân */
+.payment-checkout .stryke-countdown-banner {
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 44px;
+    padding: 7px 12px;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: #e7f8e7;
+}
+
+.payment-checkout .stryke-countdown-label {
+    font-weight: 500;
+    margin: 0;
+    color: #205b2b;
+    font-size: 14px;
+}
+
+.payment-checkout .stryke-countdown-time {
+    font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    color: #147124;
+    font-size: 23px;
+    letter-spacing: 0;
+}
+
+
+/* Thông tin ngân hàng và thao tác QR */
+:where(.payment-checkout) .stryke-bank-icon-btn.copied {
+    background: rgba(200, 243, 107, 0.2);
+    color: var(--bk-accent, #c8f36b);
+    border-color: var(--bk-accent, #c8f36b);
+}
+
+:where(.payment-checkout) .stryke-alert-text strong {
+    color: var(--bk-accent, #c8f36b);
+    font-weight: 700;
+}
+
+.payment-checkout .stryke-section-heading {
+    font-weight: 600;
+    color: var(--bk-text, #edf3e9);
+    margin: 0 0 4px;
+    font-size: 16px;
+}
+
+.payment-checkout .stryke-checkout-card {
     background: #fff;
     border: none;
     border-radius: 12px;
@@ -49,30 +124,34 @@ body:has(.payment-checkout) { background: #fff; }
     overflow: hidden;
     padding: 18px 16px;
 }
+
 .payment-checkout .stryke-bank-card {
+    transition: border-color 0.2s, box-shadow 0.2s;
     display: flex;
     align-items: center;
     gap: 2px;
-
     min-height: 100px;
     margin: 12px 0 0;
     padding: 12px;
-
     background: #fff;
     border: 1px solid #dedede;
     border-radius: 12px;
     box-shadow: none;
     box-sizing: border-box;
 }
-.payment-checkout .stryke-bank-card:hover { box-shadow: none; transform: none; border-color: #dce7df; }
+
+.payment-checkout .stryke-bank-card:hover {
+    box-shadow: none;
+    transform: none;
+    border-color: #dce7df;
+}
+
 .payment-checkout .stryke-bank-qr-thumb {
     display: flex;
     align-items: center;
     justify-content: center;
-
     width: 110px;
     height: 110px;
-
     padding: 0;
     border: none;
     border-radius: 0;
@@ -80,21 +159,26 @@ body:has(.payment-checkout) { background: #fff; }
     cursor: zoom-in;
     transition: transform 0.15s ease;
 }
+
 .payment-checkout .stryke-bank-qr-thumb img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: contain;
 }
+
 .payment-checkout .stryke-bank-qr-thumb:hover {
     transform: scale(1.04);
 }
+
 .payment-checkout .stryke-bank-details {
     flex: 1;
     min-width: 0;
 }
 
 .payment-checkout .stryke-bank-acc-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 16px;
     font-weight: 600;
     color: #222;
@@ -103,8 +187,26 @@ body:has(.payment-checkout) { background: #fff; }
     margin: 0 0 3px;
 }
 
-.payment-checkout .stryke-bank-acc-num,
-.payment-checkout .stryke-bank-acc-num span,
+.payment-checkout .stryke-bank-acc-num {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    color: #777;
+    margin: 0;
+    line-height: 22px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.payment-checkout .stryke-bank-acc-num span {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    color: #777;
+    margin: 0;
+    line-height: 22px;
+}
+
 .payment-checkout .stryke-bank-name {
     font-family: inherit;
     font-size: 14px;
@@ -113,10 +215,41 @@ body:has(.payment-checkout) { background: #fff; }
     margin: 0;
     line-height: 22px;
 }
-.payment-checkout .payment-checkout-bank-amount strong { color: #137329; font-size: 18px; margin-left: 6px; }
-.payment-checkout .stryke-bank-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-.payment-checkout .stryke-bank-icon-btn { display: inline-flex; justify-content: center; align-items: center; gap: 7px; width: auto; min-height: 32px; padding: 10px 10px; border: 1px solid #a1c8a7; color: #1e6430; background: #fff; border-radius: 8px; font-size: 12px; text-decoration: none; white-space: nowrap; }
-.payment-checkout .stryke-bank-icon-btn:hover { background: #edf8ec; }
+
+.payment-checkout .stryke-bank-actions {
+    align-items: center;
+    flex-shrink: 0;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.payment-checkout .stryke-bank-icon-btn {
+    height: 38px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    width: auto;
+    min-height: 32px;
+    padding: 10px 10px;
+    border: 1px solid #a1c8a7;
+    color: #1e6430;
+    background: #fff;
+    border-radius: 8px;
+    font-size: 12px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.payment-checkout .stryke-bank-icon-btn:hover {
+    color: var(--bk-accent, #c8f36b);
+    border-color: var(--bk-accent, #c8f36b);
+    background: #edf8ec;
+}
+
 .payment-checkout .stryke-alert-notice {
     background: #fff8e6;
     border-radius: 8px;
@@ -139,21 +272,167 @@ body:has(.payment-checkout) { background: #fff; }
     font-size: 12px;
     color: #c1b333;
 }
-.payment-checkout .stryke-upload-label { font-size: 16px; color: #15352b; margin-bottom: 4px; }
-.payment-checkout .stryke-required { color: #b53232; }
-.payment-checkout .stryke-upload-dropzone { min-height: 132px; padding: 12px; background: #f8fbf9; border: 1px dashed #81b396; border-radius: 10px; }
-.payment-checkout .stryke-upload-dropzone:hover, .payment-checkout .stryke-upload-dropzone.dragover { background: #edf7ef; border-color: #137329; }
-.payment-checkout .stryke-upload-group { margin-bottom: 0; }
-.payment-checkout .stryke-upload-placeholder { }
-.payment-checkout .stryke-upload-icon-wrap { width: auto; height: auto; background: none; margin: 0; }
-.payment-checkout .stryke-upload-icon-wrap svg { width: 28px; height: 28px; }
-.payment-checkout .stryke-upload-hint { color: #61716b; font-size: 13px}
-.payment-checkout .stryke-upload-preview { min-width: 0; flex-direction: row; justify-content: center; }
-.payment-checkout .stryke-preview-img { width: 76px; height: 88px; object-fit: contain; }
-.payment-checkout .stryke-preview-info { min-width: 0; color: #15352b; }
-.payment-checkout .stryke-preview-name { overflow-wrap: anywhere; white-space: normal; }
-.payment-checkout .stryke-preview-size { color: #61716b; }
-/* ORDER SUMMARY */
+
+
+/* Minh chứng và xem trước ảnh */
+:where(.payment-checkout) .stryke-file-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 2;
+}
+
+:where(.payment-checkout) .stryke-upload-text {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--bk-accent, #c8f36b);
+}
+
+:where(.payment-checkout) .stryke-btn-remove-file {
+    margin-top: 6px;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #f87171;
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+:where(.payment-checkout) .stryke-btn-remove-file:hover {
+    background: rgba(239, 68, 68, 0.25);
+    color: #fca5a5;
+}
+
+:where(.payment-checkout) .stryke-upload-dropzone.is-invalid {
+    border-color: #ef4444;
+}
+
+.payment-checkout .payment-checkout-upload {
+    grid-column: 1;
+    min-width: 0;
+    padding-top: 12px;
+}
+
+.payment-checkout .stryke-upload-label {
+    display: block;
+    font-weight: 600;
+    font-size: 16px;
+    color: #15352b;
+    margin-bottom: 4px;
+}
+
+.payment-checkout .stryke-required {
+    color: #b53232;
+}
+
+.payment-checkout .stryke-upload-dropzone {
+    position: relative;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    align-items: center;
+    display: flex;
+    justify-content: center;
+    min-height: 132px;
+    padding: 12px;
+    background: #f8fbf9;
+    border: 1px dashed #81b396;
+    border-radius: 10px;
+}
+
+.payment-checkout .stryke-upload-dropzone:hover {
+    background: #edf7ef;
+    border-color: #137329;
+}
+
+.payment-checkout .stryke-upload-dropzone.dragover {
+    background: #edf7ef;
+    border-color: #137329;
+}
+
+.payment-checkout .stryke-upload-group {
+    margin-bottom: 0;
+}
+
+.payment-checkout .stryke-upload-placeholder {
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.payment-checkout .stryke-upload-icon-wrap {
+    width: auto;
+    height: auto;
+    background: none;
+    margin: 0;
+}
+
+.payment-checkout .stryke-upload-icon-wrap svg {
+    width: 28px;
+    height: 28px;
+}
+
+.payment-checkout .stryke-upload-hint {
+    color: #61716b;
+    font-size: 13px;
+}
+
+.payment-checkout .stryke-upload-preview {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex-direction: row;
+    justify-content: center;
+}
+
+.payment-checkout .stryke-preview-img {
+    max-width: 220px;
+    max-height: 160px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--bk-line, #34483a);
+    width: 76px;
+    height: 88px;
+    object-fit: contain;
+}
+
+.payment-checkout .stryke-preview-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    color: #15352b;
+}
+
+.payment-checkout .stryke-preview-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--bk-text, #edf3e9);
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.payment-checkout .stryke-preview-size {
+    font-size: 12px;
+    color: #61716b;
+}
+
+
+/* Thông tin lịch đặt */
+:where(.payment-checkout) .stryke-order-summary-card.collapsed .stryke-chevron {
+    transform: rotate(180deg);
+}
 
 .payment-checkout .stryke-order-summary-card {
     background: #fff;
@@ -164,13 +443,12 @@ body:has(.payment-checkout) { background: #fff; }
 }
 
 .payment-checkout .stryke-summary-header {
+    user-select: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
-
     width: 100%;
     padding: 18px 16px;
-
     background: #fff;
     border: none;
     color: #222;
@@ -178,12 +456,14 @@ body:has(.payment-checkout) { background: #fff; }
 }
 
 .payment-checkout .stryke-summary-header h3 {
+    color: var(--bk-text, #edf3e9);
     font-size: 16px;
     font-weight: 600;
     margin: 0;
 }
 
 .payment-checkout .stryke-chevron {
+    font-size: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -221,14 +501,13 @@ body:has(.payment-checkout) { background: #fff; }
 }
 
 .payment-checkout .stryke-row-icon {
+    font-size: 15px;
     display: flex;
     align-items: center;
     justify-content: center;
-
     width: 36px;
     height: 36px;
     flex: 0 0 36px;
-
     background: #c9f5d1;
     color: #00a329;
     border: none;
@@ -244,6 +523,8 @@ body:has(.payment-checkout) { background: #fff; }
 }
 
 .payment-checkout .stryke-row-text {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -258,9 +539,15 @@ body:has(.payment-checkout) { background: #fff; }
     letter-spacing: 0;
 }
 
-.payment-checkout .stryke-row-val,
-.payment-checkout .stryke-row-val.green,
-.payment-checkout .stryke-row-sub {
+.payment-checkout .stryke-row-val {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 18px;
+    color: #117955;
+}
+
+.payment-checkout .stryke-row-val.green {
     font-family: inherit;
     font-size: 14px;
     font-weight: 600;
@@ -269,42 +556,569 @@ body:has(.payment-checkout) { background: #fff; }
 }
 
 .payment-checkout .stryke-row-sub {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 18px;
+    color: #117955;
     padding-left: 12px;
 }
 
-
-.payment-checkout .stryke-order-summary-card.collapsed
-.stryke-summary-content {
+.payment-checkout .stryke-order-summary-card.collapsed .stryke-summary-content {
     display: none;
 }
-.payment-checkout .stryke-qr-modal-dialog { background: #fff; color: #15352b; border-color: #dce7df; max-width: min(440px, calc(100vw - 24px)); }
-.payment-checkout .stryke-modal-account-info, .payment-checkout .stryke-qr-modal-dialog p { color: #61716b; }
-.payment-checkout .stryke-modal-close { color: #15352b; }
-.payment-checkout :is(button,a,input):focus-visible { outline: 2px solid #137329; outline-offset: 3px; }
+
+
+/* Modal QR */
+:where(.payment-checkout) .stryke-qr-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+:where(.payment-checkout) .stryke-qr-modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(4px);
+}
+
+:where(.payment-checkout) .stryke-modal-close:hover {
+    background: var(--bk-surface, #1a2b20);
+    color: var(--bk-accent, #c8f36b);
+    border-color: var(--bk-accent, #c8f36b);
+}
+
+:where(.payment-checkout) .stryke-qr-modal-dialog h3 {
+    margin: 0 0 6px;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--bk-text, #edf3e9);
+}
+
+:where(.payment-checkout) .stryke-modal-qr-frame {
+    background: #ffffff;
+    padding: 10px;
+    border: 1px solid var(--bk-line, #34483a);
+    border-radius: 12px;
+    margin-bottom: 16px;
+}
+
+:where(.payment-checkout) .stryke-modal-qr-frame img {
+    width: 100%;
+    max-width: 280px;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+}
+
+.payment-checkout .stryke-qr-modal-dialog {
+    position: relative;
+    z-index: 2;
+    border: 1px solid var(--bk-line, #34483a);
+    border-radius: 16px;
+    padding: 24px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+    background: #fff;
+    color: #15352b;
+    border-color: #dce7df;
+    max-width: min(440px, calc(100vw - 24px));
+}
+
+.payment-checkout .stryke-modal-account-info {
+    font-size: 13px;
+    color: #61716b;
+}
+
+.payment-checkout .stryke-qr-modal-dialog p {
+    margin: 0 0 16px;
+    font-size: 13px;
+    color: #61716b;
+}
+
+.payment-checkout .stryke-modal-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--bk-line, #34483a);
+    background: rgba(18, 32, 24, 0.8);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    color: #15352b;
+}
+
+
+/* Thông báo và trạng thái */
+:where(.payment-checkout) .stryke-expired-center-box {
+    min-height: calc(100svh - 120px);
+    max-width: 680px;
+    margin: 0 auto -120px;
+    padding: 40px 20px 80px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+:where(.payment-checkout) .stryke-expired-icon-wrap {
+    display: grid;
+    place-items: center;
+    width: 88px;
+    height: 88px;
+    flex: 0 0 auto;
+    margin-bottom: 24px;
+    border: 1px solid #739a50;
+    border-radius: 50%;
+    color: #c8f36b;
+    background: radial-gradient(circle at 35% 25%, #355436, #142b1f);
+    box-shadow: 0 0 40px #a3d75510;
+}
+
+:where(.payment-checkout) .stryke-expired-icon-wrap svg {
+    width: 42px;
+    height: 42px;
+    fill: #ffffff;
+}
+
+:where(.payment-checkout) .stryke-expired-center-box .stryke-expired-title {
+    font-size: clamp(24px, 3vw, 36px);
+    line-height: 1.25;
+    color: #eff6ed;
+    margin: 0 0 18px;
+    letter-spacing: -.025em;
+}
+
+:where(.payment-checkout) .stryke-expired-desc {
+    max-width: 510px;
+    font-size: 16px;
+    color: #aebfb3;
+    line-height: 1.8;
+    margin: 0 0 30px;
+    text-wrap: balance;
+}
+
+:where(.payment-checkout) .stryke-expired-desc strong {
+    color: #e3f3cf;
+}
+
+:where(.payment-checkout) .stryke-expired-btns {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    flex-wrap: wrap;
+}
+
+:where(.payment-checkout) .stryke-expired-btns a {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 48px;
+    padding: 12px 24px;
+    box-sizing: border-box;
+    border: 1px solid #405c46;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 650;
+    text-decoration: none;
+    transition: background-color .15s, border-color .15s;
+}
+
+:where(.payment-checkout) .stryke-expired-btns .stryke-btn-go-home {
+    background: #162b20;
+    color: #edf3e9;
+}
+
+:where(.payment-checkout) .stryke-expired-btns .stryke-btn-reselect {
+    background: #c8f36b;
+    border-color: #c8f36b;
+    color: #112014;
+}
+
+:where(.payment-checkout) .stryke-expired-btns .stryke-btn-go-home:hover {
+    background: #233e2c;
+    border-color: #85a966;
+}
+
+:where(.payment-checkout) .stryke-expired-btns .stryke-btn-reselect:hover {
+    background: #daff90;
+}
+
+:where(.payment-checkout) .booking-navigation-error {
+    margin: 16px 0 20px;
+    padding: 14px 18px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    border-radius: 8px;
+    color: #fca5a5;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+:where(.payment-checkout) .booking-navigation-error p {
+    margin: 0;
+    line-height: 1.5;
+}
+
+:where(.payment-checkout) .booking-navigation-error .booking-text-button {
+    background: transparent;
+    border: 1px solid rgba(239, 68, 68, 0.6);
+    color: #fca5a5;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    white-space: nowrap;
+    transition: all 0.15s;
+}
+
+:where(.payment-checkout) .booking-navigation-error .booking-text-button:hover {
+    background: rgba(239, 68, 68, 0.2);
+    color: #ffffff;
+}
+
+:where(.payment-checkout) .stryke-btn-secondary-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 20px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--bk-line, #34483a);
+    color: var(--bk-text, #edf3e9);
+    font-weight: 600;
+    font-size: 14px;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+:where(.payment-checkout) .stryke-btn-secondary-action:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(200, 243, 107, 0.4);
+}
+
+:where(.payment-checkout) .stryke-reconcile-box {
+    max-width: 680px;
+    width: 100%;
+    margin: 20px auto 60px;
+    padding: 38px 30px;
+    background: var(--bk-surface, #1a2b20);
+    border: 1px solid rgba(245, 158, 11, 0.5);
+    border-radius: 16px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4), 0 0 24px rgba(245, 158, 11, 0.12);
+    text-align: center;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+
+/* Toast và clipboard ngoài vùng nội dung */
+:where(body:has(.payment-checkout)) .stryke-toast {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bk-surface, #1a2b20);
+    border: 1px solid var(--bk-accent, #c8f36b);
+    color: var(--bk-accent, #c8f36b);
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation: fadeInDown 0.3s ease;
+}
+
+:where(body:has(.payment-checkout)) .stryke-toast-notice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px;
+    margin-bottom: 20px;
+    border-radius: 8px;
+    background: rgba(200, 243, 107, .12);
+    border: 1px solid rgba(200, 243, 107, .35);
+    color: #c8f36b;
+    font-weight: 600;
+}
+
+:where(body:has(.payment-checkout)) .stryke-toast-error {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px;
+    margin-bottom: 20px;
+    border-radius: 8px;
+    background: rgba(239, 68, 68, .12);
+    border: 1px solid rgba(239, 68, 68, .35);
+    color: #fca5a5;
+    font-weight: 500;
+}
+
+:where(body:has(.payment-checkout)) .stryke-toast-notice > span:first-child {
+    font-size: 1.15rem;
+}
+
+:where(body:has(.payment-checkout)) .stryke-toast-error > span:first-child {
+    font-size: 1.15rem;
+}
+
+:where(body:has(.payment-checkout)) .stryke-toast.is-hiding {
+    opacity: 0;
+    transition: opacity .3s ease;
+}
+
+:where(body:has(.payment-checkout)) .stryke-clipboard-temp {
+    position: fixed;
+    left: -9999px;
+    top: -9999px;
+}
+
+
+/* Thanh xác nhận cố định */
+:where(.payment-checkout) .stryke-bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(240, 238, 238, 0.95);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.35);
+    padding: 10px 16px max(14px, env(safe-area-inset-bottom));
+    z-index: 100;
+}
+
+:where(.payment-checkout) .stryke-bottom-inner {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+}
+
+:where(.payment-checkout) .stryke-bottom-bar .stryke-bottom-inner > .stryke-payment-submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    align-self: stretch;
+    flex: 0 0 auto;
+    min-height: 44px;
+    margin: 0;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+/* Hiệu ứng toast hiện hành. */
+@keyframes fadeInDown {
+    from { opacity: 0; transform: translate(-50%, -10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* Responsive và chuyển động tối giản. Giữ nguyên các mốc hiện hành. */
+@media (max-width: 1024px) {
+    :where(.payment-checkout) .stryke-bottom-bar {
+        padding: 10px 24px max(12px, env(safe-area-inset-bottom));
+    }
+
+}
+
 @media (max-width: 767px) {
-    .payment-checkout .stryke-checkout-container { padding: 16px 12px 0; }
-    .payment-checkout .stryke-checkout-grid { display: flex; flex-direction: column; gap: 12px; }
-    .payment-checkout .stryke-col-left, .payment-checkout .stryke-col-right, .payment-checkout .payment-checkout-upload { width: 100%; }
-    .payment-checkout .stryke-section-heading { font-size: 16px; }
-    .payment-checkout .stryke-bank-card { grid-template-columns: 100px minmax(0,1fr); padding: 12px; gap: 10px; }
+    .payment-checkout .stryke-checkout-container {
+        padding: 16px 12px 0;
+    }
+
+    .payment-checkout .stryke-checkout-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .payment-checkout .stryke-col-left {
+        width: 100%;
+    }
+
+    .payment-checkout .stryke-col-right {
+        width: 100%;
+        order: -1;
+    }
+
+    .payment-checkout .payment-checkout-upload {
+        width: 100%;
+    }
+
+    .payment-checkout .stryke-bank-card {
+        padding: 8px;
+        gap: 6px;
+    }
+
     .payment-checkout .stryke-bank-qr-thumb {
         width: 110px;
         height: 110px;
-        flex-basis: 110px;
+        flex: 0 0 90px;
     }
 
     .payment-checkout .stryke-bank-qr-thumb img {
         width: 100%;
         height: 100%;
     }
-    .payment-checkout .stryke-bank-actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; }
-    .payment-checkout .stryke-bank-icon-btn { padding: 8px 8px; font-size: 12px; }
-    .payment-checkout .stryke-bank-acc-name { font-size: 14px; }
-    .payment-checkout .stryke-bank-acc-num span { font-size: 15px; }
-    .payment-checkout .stryke-alert-notice { font-size: 12px; }
-    .payment-checkout .stryke-countdown-banner { gap: 10px; }
-    .payment-checkout .stryke-countdown-label { font-size: 12px; }
-    .payment-checkout .stryke-countdown-time { font-size: 22px; }
-    .payment-checkout .stryke-upload-dropzone { min-height: 116px; }
-    .payment-checkout .stryke-summary-header { padding: 12px; }
+
+    .payment-checkout .stryke-bank-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+
+    .payment-checkout .stryke-bank-icon-btn {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        font-size: 12px;
+        box-sizing: border-box;
+    }
+
+    .payment-checkout .stryke-bank-acc-name {
+        font-size: 14px;
+    }
+
+    .payment-checkout .stryke-bank-acc-num span {
+        font-size: 15px;
+    }
+
+    .payment-checkout .stryke-alert-notice {
+        font-size: 12px;
+    }
+
+    .payment-checkout .stryke-countdown-banner {
+        gap: 10px;
+    }
+
+    .payment-checkout .stryke-countdown-label {
+        font-size: 12px;
+    }
+
+    .payment-checkout .stryke-countdown-time {
+        font-size: 22px;
+    }
+
+    .payment-checkout .stryke-upload-dropzone {
+        min-height: 116px;
+    }
+
+    .payment-checkout .stryke-summary-header {
+        padding: 12px;
+    }
+
+    :where(.payment-checkout) .stryke-bottom-bar {
+        padding: 10px 16px max(12px, env(safe-area-inset-bottom));
+    }
+
+}
+
+@media (max-width: 600px) {
+    :where(.payment-checkout) .stryke-expired-center-box {
+        padding: 24px 0 60px;
+    }
+
+    :where(.payment-checkout) .stryke-expired-btns {
+        flex-direction: column;
+        max-width: 340px;
+    }
+
+    :where(.payment-checkout) .stryke-expired-desc {
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 400px) {
+    .payment-checkout .stryke-bank-qr-thumb {
+        width: 80px;
+        height: 80px;
+        flex: 0 0 80px;
+    }
+
+    .payment-checkout .stryke-bank-qr-thumb img {
+        width: 100%;
+        height: 100%;
+    }
+
+    .payment-checkout .stryke-bank-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 6px;
+    }
+
+    .payment-checkout .stryke-bank-icon-btn {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        font-size: 6px;
+        box-sizing: border-box;
+    }
+
+    .payment-checkout .stryke-bank-acc-name {
+        font-size: 14px;
+    }
+
+    .payment-checkout .stryke-bank-acc-num span {
+        font-size: 14px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where(.payment-checkout) .stryke-expired-btns a {
+        transition: none;
+    }
+
+}
+
+/* Các giá trị tĩnh trước đây khai báo trong view. */
+.payment-checkout .stryke-bank-missing {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    padding: 24px;
+    border-radius: 12px;
+    text-align: center;
+}
+.payment-checkout .stryke-bank-missing h3 {
+    color: #d97706;
+    margin: 0 0 8px;
+}
+.payment-checkout .stryke-bank-missing p {
+    color: #6b7280;
+    margin: 0;
+    font-size: 13px;
 }

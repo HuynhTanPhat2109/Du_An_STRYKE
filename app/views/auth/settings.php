@@ -2,7 +2,7 @@
 <section class="container account-page account-settings-page">
     <div class="account-page__intro">
         <p class="eyebrow">STRYKE / Tài khoản / Cài đặt</p>
-        <h1 class="account-h1">Cài đặt tài khoản.</h1>
+        <?php if (!in_array($user['ten_vai_tro'] ?? '', ['QUAN_TRI_TAP_DOAN', 'QUAN_LY_CONG_TY', 'QUAN_LY_CO_SO', 'NHAN_VIEN'], true)): ?><h1 class="account-h1">Cài đặt tài khoản.</h1><?php endif; ?>
         <p>Quản lý mật khẩu cho tài khoản <?= e($user['ten_dang_nhap'] ?? '') ?>.</p>
     </div>
     <?php if (!empty($notice)): ?><div class="alert alert--success account-notice" role="status"><?= e($notice) ?></div><?php endif; ?>

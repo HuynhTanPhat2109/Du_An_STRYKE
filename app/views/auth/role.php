@@ -8,7 +8,7 @@ $displayName = $user['ten_nhan_vien'] ?? $user['ten_dang_nhap'] ?? 'Nhân viên'
 <section class="container catalog-page catalog-workspace role-page">
     <header class="catalog-heading module-heading" style="margin-bottom: 24px;">
         <p class="eyebrow">STRYKE / <?= e($title) ?></p>
-        <h1><?= e($facilityName ?: $title) ?></h1>
+        <?php if (in_array($user['ten_vai_tro'] ?? '', ['QUAN_TRI_TAP_DOAN', 'QUAN_LY_CONG_TY', 'QUAN_LY_CO_SO', 'NHAN_VIEN'], true)): $workspaceTitle = $facilityName ?: $title; else: ?><h1><?= e($facilityName ?: $title) ?></h1><?php endif; ?>
         <p class="module-subtitle">Xin chào, <strong><?= e($displayName) ?></strong>. Chào mừng bạn đến không gian vận hành STRYKE.</p>
     </header>
 

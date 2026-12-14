@@ -86,7 +86,6 @@
 
         copyAction.then(() => {
             const originalTitle = button.getAttribute('title') || '';
-            const originalSvg = button.innerHTML;
 
             button.classList.add('copied');
             showToast('Đã sao chép: ' + text);
@@ -124,7 +123,6 @@
             if (file.size > 5 * 1024 * 1024) {
                 fileInput.value = ''; if (preview) preview.hidden = true; if (placeholder) placeholder.hidden = false;
                 showToast('Dung lượng ảnh không được vượt quá 5MB.');
-                fileInput.value = '';
                 return false;
             }
 

@@ -12,7 +12,7 @@ $detailStatusLabel = $item['trang_thai'] === 'HOAT_DONG' ? 'Hoạt động' : 'N
             <dl class="detail-fields">
                 <div><dt>Tên loại sân</dt><dd><?= e($item['ten_loai_san']) ?></dd></div>
                 <div><dt>Mã loại sân</dt><dd>#<?= e($item['ma_loai_san']) ?></dd></div>
-                <div class="detail-field--wide"><dt>Bộ môn</dt><dd><a href="<?= e(admin_context_url('/admin/bo-mon/show') . '&id=' . $item['ma_bo_mon']) ?>"><?= e($item['ten_bo_mon']) ?></a><span class="detail-inline-note"><?= $item['trang_thai_bo_mon'] === 'HOAT_DONG' ? 'Hoạt động' : 'Ngừng' ?></span></dd></div>
+                <div class="detail-field--wide"><dt>Bộ môn</dt><dd><a href="<?= e(admin_context_url('/admin/bo-mon', ['q' => $item['ten_bo_mon']])) ?>"><?= e($item['ten_bo_mon']) ?></a><span class="detail-inline-note"><?= $item['trang_thai_bo_mon'] === 'HOAT_DONG' ? 'Hoạt động' : 'Ngừng' ?></span></dd></div>
                 <div class="detail-field--wide"><dt>Mô tả</dt><dd class="catalog-description"><?= e($item['mo_ta'] ?? 'Chưa có mô tả') ?></dd></div>
             </dl>
         </section>

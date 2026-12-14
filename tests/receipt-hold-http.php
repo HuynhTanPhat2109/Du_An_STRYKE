@@ -167,10 +167,10 @@ ck($slot !== false && $grid['rows'][0]['cells'][$slot]['state']==='free','expire
 ck((int)$pdo->query("SELECT so_luong_ton FROM dich_vu WHERE ma_dich_vu=$svc")->fetchColumn()===5,'receipt/review never deducts physical stock');
 ck($model->historyReceipt($aged,$customer)['anh_minh_chung']===$agedPayment['anh_minh_chung'],'expiry preserves the receipt for reconciliation');
 $r=$http('/booking/result',null,['id'=>$aged]);
-ck(!str_contains($r['body'],'data-payment-result') && str_contains($r['body'],'GIAO DỊCH CẦN ĐỐI SOÁT'),'expired receipt is shown for reconciliation');
+ck(!str_contains($r['body'],'data-payment-result') && str_contains($r['body'],'Khoản thanh toán đang được kiểm tra. Vui lòng không chuyển khoản thêm.'),'expired receipt is shown for reconciliation');
 
 $first=$p['ghi_chu'];$send($upload);ck($pdo->query("SELECT ghi_chu FROM thanh_toan WHERE ma_dat_san=$id")->fetchColumn()===$first,'duplicate upload preserves accepted receipt');
-$pdo->exec("UPDATE thanh_toan SET trang_thai='CAN_DOI_SOAT' WHERE ma_dat_san=$id");$r=$http('/booking/result',null,['id'=>$id]);ck(!str_contains($r['body'],'data-payment-result')&&str_contains($r['body'],'GIAO DỊCH CẦN ĐỐI SOÁT'),'reconciliation never displays success');$pdo->exec("UPDATE thanh_toan SET trang_thai='CHO_THANH_TOAN' WHERE ma_dat_san=$id");
+$pdo->exec("UPDATE thanh_toan SET trang_thai='CAN_DOI_SOAT' WHERE ma_dat_san=$id");$r=$http('/booking/result',null,['id'=>$id]);ck(!str_contains($r['body'],'data-payment-result')&&str_contains($r['body'],'Khoản thanh toán đang được kiểm tra. Vui lòng không chuyển khoản thêm.'),'reconciliation never displays success');$pdo->exec("UPDATE thanh_toan SET trang_thai='CHO_THANH_TOAN' WHERE ma_dat_san=$id");
 // A/F: unpaid deadline, shared effective reads, actual expiry and late upload.
 $expired=$make();
 $pdo->exec("UPDATE dat_san SET bat_dau_giu_san_luc=NOW()-INTERVAL 7 MINUTE,het_han_giu_san_luc=NOW()-INTERVAL 1 MINUTE WHERE ma_dat_san=$expired");

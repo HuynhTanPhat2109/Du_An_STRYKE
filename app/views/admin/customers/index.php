@@ -7,7 +7,7 @@ $dateTime = static fn($value) => $value ? date('d/m/Y H:i', strtotime($value)) :
 ?>
 <section class="container catalog-page admin-list catalog-workspace workspace-page">
     <header class="catalog-heading module-heading">
-        <div><p class="eyebrow">Công ty / Khách hàng</p><h1>Quản lý khách hàng</h1><p>Khách hàng đã đặt sân trong phạm vi <?= $scope['facility'] === null ? 'công ty' : 'cơ sở được phân công' ?>. Chỉ xem thông tin.</p></div>
+        <div><p class="eyebrow">Công ty / Khách hàng</p><p>Khách hàng đã đặt sân trong phạm vi <?= $scope['facility'] === null ? 'công ty' : 'cơ sở được phân công' ?>. Chỉ xem thông tin.</p></div>
     </header>
     <?php require dirname(__DIR__) . '/partials/list-toolbar.php'; ?>
     <?php $tableLabel = 'Khách hàng'; $tableTotal = $total; require dirname(__DIR__) . '/partials/list-summary.php'; ?>

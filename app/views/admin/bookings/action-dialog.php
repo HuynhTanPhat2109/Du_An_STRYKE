@@ -58,7 +58,7 @@ $receipt = $receiptDetails[$id];
         </div>
         <div class="form-group"><label for="note-<?= $action ?>-<?= $id ?>">Lý do đối soát *</label><textarea class="form-control" id="note-<?= $action ?>-<?= $id ?>" name="ly_do_doi_soat" maxlength="500" rows="3" required><?= e($values['ly_do_doi_soat'] ?? '') ?></textarea></div>
         <?php endif; ?>
-        <footer><button type="button" class="btn btn--outline" data-booking-close>Đóng</button><?php if ($action === 'confirm'): ?><a class="btn btn--outline" href="<?= e(url('/admin/bookings/show?id=' . $id) . '#booking-operations') ?>">Xem đối soát</a><?php endif; ?><button class="btn <?= $action === 'cancel' ? 'btn--outline' : 'btn--primary' ?>" type="submit"<?= $action === 'confirm' && !$receipt['can_confirm'] ? ' disabled' : '' ?>><?= e($label) ?></button></footer>
+        <footer><button type="button" class="btn btn--outline" data-booking-close>Đóng</button><?php if ($action === 'confirm'): ?><a class="btn btn--outline" href="<?= e(url('/admin/bookings/show?id=' . $id) . ($listDetailQuery ?? '') . '#booking-operations') ?>">Xem đối soát</a><?php endif; ?><button class="btn <?= $action === 'cancel' ? 'btn--outline' : 'btn--primary' ?>" type="submit"<?= $action === 'confirm' && !$receipt['can_confirm'] ? ' disabled' : '' ?>><?= e($label) ?></button></footer>
     </form>
     <?php endforeach; ?>
 </dialog>

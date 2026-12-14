@@ -329,11 +329,12 @@ $facilities->save($facility, $f);
 $courts->save($court, $s);
 // PR 1 and Chí's Company pages continue to render through the same Admin layout.
 foreach (['/admin', '/admin/companies', '/admin/companies/create', '/admin/companies/edit',
-    '/admin/bo-mon', '/admin/loai-san', '/admin/bo-mon/show', '/admin/loai-san/show'] as $path) {
+    '/admin/bo-mon', '/admin/loai-san', '/admin/loai-san/show'] as $path) {
     $id = str_contains($path, 'companies') ? $companies[0] : (str_contains($path, 'loai-san') ? $type : $sport);
     $response = facilityRequest($admin, $path, null, ['id' => $id]);
     checkFacility($response['status'] === 200 && str_contains($response['body'], 'class="admin-sidebar"'), 'existing Admin regression ' . $path);
 }
+checkFacility(facilityRequest($admin, '/admin/bo-mon/show', null, ['id' => $sport])['status'] === 404, 'retired sport detail route returns 404');
 // Real multipart upload, retained on omitted input, and removed explicitly.
 $imageFixture = tempnam(dirname(__DIR__) . '/storage/temp', 'image-test-');
 file_put_contents($imageFixture, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAC0lEQVQImWNgQAYAAA4AAbGa6gYAAAAASUVORK5CYII='));

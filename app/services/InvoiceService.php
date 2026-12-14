@@ -230,22 +230,18 @@ final class InvoiceService
         $filters = $this->paginationFilters($query, [10, 20, 50]);
 
         // 2. Tìm kiếm từ khóa
-        $filters['q'] = trim((string) ($query['q'] ?? ''));
+        $filters['q'] = trim(is_string($query['q'] ?? null) ? $query['q'] : '');
 
         // 3. Khoảng ngày
-        $dateFrom = trim((string) ($query['date_from'] ?? ''));
-        $filters['date_from'] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom) ? $dateFrom : '';
-
-        $dateTo = trim((string) ($query['date_to'] ?? ''));
-        $filters['date_to'] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo) ? $dateTo : '';
+        $filters += AdminListService::dateRange($query) + AdminListService::amountRange($query);
 
         // 4. Trạng thái
-        $status = trim((string) ($query['status'] ?? ''));
+        $status = trim(is_string($query['status'] ?? null) ? $query['status'] : '');
         $allowedStatuses = ['DA_LAP', 'HUY'];
         $filters['status'] = in_array($status, $allowedStatuses, true) ? $status : '';
 
         // 5. Cơ sở
-        $facilityId = (int) ($query['facility_id'] ?? 0);
+        $facilityId = (CoSoService::validId($query['facility_id'] ?? null) || is_int($query['facility_id'] ?? null)) ? (int) $query['facility_id'] : 0;
         if ($scope['facility'] !== null) {
             $filters['facility_id'] = $scope['facility'];
         } else {

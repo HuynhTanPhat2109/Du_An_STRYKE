@@ -76,8 +76,8 @@ async function managerFlow(context, page, role) {
         await Promise.all([page.waitForNavigation(), page.getByRole('button', { name: 'Xem tài khoản', exact: true }).click()]);
         check((await page.locator('.bank-page').innerText()).includes('TESTACCOUNT003'), 'company picker selects owned facility');
         await page.locator('.bank-page .list-action--edit').click();
-        const breadcrumb = page.locator('.workspace-breadcrumb a').last();
-        check((await breadcrumb.getAttribute('href')).includes('facility_id=2'), 'breadcrumb preserves chosen facility');
+        const backLink = page.getByRole('link', { name: 'Quay lại danh sách', exact: true });
+        check((await backLink.getAttribute('href')).includes('facility_id=2'), 'back link preserves chosen facility');
         await page.locator('.catalog-actions a').click();
         check(new URL(page.url()).searchParams.get('facility_id') === '2', 'cancel returns to selected facility');
     }

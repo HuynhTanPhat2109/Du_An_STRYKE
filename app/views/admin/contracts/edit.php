@@ -18,7 +18,7 @@ $id = $contract['ma_hop_dong'] ?? '';
 <section class="container account-page catalog-page catalog-workspace workspace-page">
     <header class="account-page__intro catalog-heading module-heading"><div>
         <p class="eyebrow">Quản trị tập đoàn / Hợp đồng nhượng quyền</p>
-        <h1 class="account-h1">Sửa hợp đồng</h1><p class="module-subtitle">Thời hạn, điều khoản và trạng thái nhượng quyền.</p>
+        <p class="module-subtitle">Thời hạn, điều khoản và trạng thái nhượng quyền.</p>
     </div><a class="btn btn--outline workspace-back admin-back-link" href="<?= e(admin_context_url('/admin/contracts')) ?>">Quay lại danh sách</a></header>
     <form class="catalog-form module-form workspace-form" method="post" action="<?= e(admin_context_url('/admin/contracts/update') . '&id=' . rawurlencode((string) $id)) ?>">
         <?= csrf_field() ?>

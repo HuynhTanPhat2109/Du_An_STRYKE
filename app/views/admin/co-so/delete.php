@@ -1,6 +1,6 @@
 <?php $bodyClass = 'page-catalog'; ?>
 <section class="container catalog-page catalog-workspace workspace-page">
-    <header class="catalog-heading module-heading"><div><p class="eyebrow">STRYKE / Cơ sở thể thao</p><h1>Xác nhận xóa cơ sở</h1><p class="module-subtitle">Thông tin cơ sở, liên hệ và giờ hoạt động.</p></div><a class="btn btn--outline workspace-back admin-back-link" href="<?= e(admin_context_url('/admin/co-so')) ?>">Quay lại danh sách</a></header>
+    <header class="catalog-heading module-heading"><div><p class="eyebrow">STRYKE / Cơ sở thể thao</p><p class="module-subtitle">Thông tin cơ sở, liên hệ và giờ hoạt động.</p></div><a class="btn btn--outline workspace-back admin-back-link" href="<?= e(admin_context_url('/admin/co-so')) ?>">Quay lại danh sách</a></header>
     <?php if (!empty($formError)): ?><p class="alert alert--danger" role="alert"><?= e($formError) ?></p><?php endif; ?>
     <?php $blocked = $related['san'] || $related['nhan_vien'] || $related['bang_gia'] || $related['dat_san'] || $related['dich_vu']; ?>
     <div class="catalog-delete workspace-danger-card">

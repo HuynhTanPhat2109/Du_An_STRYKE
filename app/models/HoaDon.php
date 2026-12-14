@@ -279,6 +279,11 @@ final class HoaDon
         ];
     }
 
+    public function amountBounds(array $scope): array
+    {
+        return AdminList::amountBounds($this->pdo, ' FROM hoa_don h JOIN dat_san d ON d.ma_dat_san = h.ma_dat_san JOIN co_so cs ON cs.ma_co_so = d.ma_co_so JOIN khach_hang k ON k.ma_khach_hang = d.ma_khach_hang', 'h.tong_tien', $scope);
+    }
+
     /**
      * Danh sách hóa đơn có phân trang, lọc đa tiêu chí và phân quyền (Admin).
      *
@@ -332,6 +337,12 @@ final class HoaDon
             $params['q_b'] = $keyword;
             $params['q_name'] = $keyword;
             $params['q_phone'] = $keyword;
+        }
+
+        foreach (['amount_min' => '>=', 'amount_max' => '<='] as $key => $operator) {
+            if (($filters[$key] ?? '') === '') continue;
+            $where[] = "h.tong_tien $operator :$key";
+            $params[$key] = $filters[$key];
         }
 
         $whereClause = $where ? ' WHERE ' . implode(' AND ', $where) : '';

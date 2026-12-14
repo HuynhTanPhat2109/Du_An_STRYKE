@@ -3,7 +3,6 @@
 <section class="container account-page catalog-page admin-list catalog-workspace workspace-page">
     <header class="catalog-heading module-heading"><div>
         <p class="eyebrow">Quản trị tập đoàn / Công ty nhượng quyền</p>
-        <h1 class="account-h1">Quản lý công ty nhượng quyền</h1>
         <p>Danh sách công ty nhượng quyền trong hệ thống.</p>
     </div><a class="btn btn--primary" href="<?= e(admin_context_url('/admin/companies/create')) ?>">Thêm công ty</a></header>
 

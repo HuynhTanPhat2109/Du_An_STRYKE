@@ -12,7 +12,7 @@ $value = static function (array $old, array $employee, string $field, string $de
 $id = $employee['ma_nhan_vien'] ?? '';
 ?>
 <section class="container account-page catalog-page catalog-workspace workspace-page">
-    <header class="account-page__intro catalog-heading module-heading"><div><p class="eyebrow">Quản trị tập đoàn / Nhân viên</p><h1 class="account-h1">Sửa nhân viên</h1><p class="module-subtitle">Thông tin nhân sự và phân công. Vai trò tài khoản hiện tại được giữ nguyên.</p></div><a class="btn btn--outline workspace-back admin-back-link" href="<?= e(admin_context_url('/admin/employees')) ?>">Quay lại danh sách</a></header>
+    <header class="account-page__intro catalog-heading module-heading"><div><p class="eyebrow">Quản trị tập đoàn / Nhân viên</p><p class="module-subtitle">Thông tin nhân sự và phân công. Vai trò tài khoản hiện tại được giữ nguyên.</p></div><a class="btn btn--outline workspace-back admin-back-link" href="<?= e(admin_context_url('/admin/employees')) ?>">Quay lại danh sách</a></header>
     <form class="catalog-form module-form workspace-form" method="post" action="<?= e(admin_context_url('/admin/employees/update')) ?>">
         <?= csrf_field() ?><input type="hidden" name="id" value="<?= e($id) ?>">
                 <section class="module-form-card">

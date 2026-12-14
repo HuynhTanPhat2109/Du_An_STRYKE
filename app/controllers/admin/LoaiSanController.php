@@ -13,6 +13,8 @@ use Core\HttpException;
 
 final class LoaiSanController extends Controller
 {
+    use AdminListPanels;
+
     private Application $app;
 
     public function __construct(Application $app)
@@ -22,14 +24,19 @@ final class LoaiSanController extends Controller
 
     public function index(): void
     {
-        $filters = AdminListService::filters($_GET, ['ma_bo_mon'], ['trang_thai' => ['HOAT_DONG', 'NGUNG']]);
+        $filters = AdminListService::courtTypeFilters($_GET);
+        $sports = (new BoMon($this->app->pdo()))->all();
+        $sportLabels = array_column($sports, 'ten_bo_mon', 'ma_bo_mon');
+        $filters['ma_bo_mon'] = array_values(array_filter(
+            $filters['ma_bo_mon'], static fn ($id) => isset($sportLabels[$id])
+        ));
         $result = (new LoaiSan($this->app->pdo()))->page($filters);
-        if ($result['page'] !== $filters['page']) admin_list_redirect('/admin/loai-san', array_replace($filters, ['page' => $result['page']]));
+        if (!$this->wantsListFragment() && $result['page'] !== $filters['page']) admin_list_redirect('/admin/loai-san', array_replace($filters, ['page' => $result['page']]));
         $notice = $_SESSION['catalog_notice'] ?? null;
-        unset($_SESSION['catalog_notice']);
-        $this->render('admin/loai-san/index', $result + [
+        if (!$this->wantsListFragment()) unset($_SESSION['catalog_notice']);
+        $this->renderPanel('admin/loai-san/index', $result + [
             'title' => 'Quản lý loại sân', 'filters' => $filters, 'notice' => $notice,
-            'sports' => (new BoMon($this->app->pdo()))->all(),
+            'sports' => $sports,
         ]);
     }
 
@@ -59,7 +66,7 @@ final class LoaiSanController extends Controller
         try {
             (new LoaiSanService($this->app->pdo()))->save($_POST, $id);
             $_SESSION['catalog_notice'] = 'Đã lưu loại sân.';
-            admin_list_redirect('/admin/loai-san');
+            $this->returnAfterPanelSave('/admin/loai-san');
         } catch (ValidationException $e) {
             $old = [];
             foreach (['ma_bo_mon', 'ten_loai_san', 'mo_ta', 'trang_thai'] as $field) {
@@ -72,7 +79,7 @@ final class LoaiSanController extends Controller
 
     private function form(array $item, array $errors, ?array $old = null, int $status = 200): void
     {
-        $this->render('admin/loai-san/form', [
+        $this->renderPanel('admin/loai-san/form', [
             'title' => ($item ? 'Sửa' : 'Thêm') . ' loại sân', 'item' => $item,
             'old' => $old ?? $item, 'errors' => $errors,
             'sports' => (new BoMon($this->app->pdo()))->options(isset($item['ma_bo_mon']) ? (int) $item['ma_bo_mon'] : null),
@@ -100,7 +107,7 @@ final class LoaiSanController extends Controller
         try {
             (new LoaiSanService($this->app->pdo()))->delete($id);
             $_SESSION['catalog_notice'] = 'Đã xóa loại sân.';
-            admin_list_redirect('/admin/loai-san');
+            $this->returnAfterPanelSave('/admin/loai-san');
         } catch (HttpException $e) {
             if ($e->status !== 409) {
                 throw $e;
@@ -111,7 +118,7 @@ final class LoaiSanController extends Controller
 
     private function deletion(array $item, ?string $formError = null, int $status = 200): void
     {
-        $this->render('admin/loai-san/delete', [
+        $this->renderPanel('admin/loai-san/delete', [
             'title' => 'Xác nhận xóa loại sân', 'item' => $item, 'formError' => $formError,
             'related' => (new LoaiSan($this->app->pdo()))->related((int) $item['ma_loai_san']),
         ], $status);

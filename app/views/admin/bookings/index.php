@@ -34,7 +34,6 @@ $roleRoot = match ($scope['role'] ?? '') {
     <header class="catalog-heading">
         <div>
             <p class="eyebrow">STRYKE / VẬN HÀNH</p>
-            <h1>Quản lý đơn đặt sân</h1>
         </div>
         <div>
             <span class="catalog-status" data-status="HOAT_DONG" style="font-size: 0.95rem; padding: 8px 14px;">
@@ -50,111 +49,30 @@ $roleRoot = match ($scope['role'] ?? '') {
         <p class="alert alert--danger" role="alert" style="margin-bottom: 20px;"><?= e($error) ?></p>
     <?php endif; ?>
 
-    <!-- THANH CÔNG CỤ TÌM KIẾM VÀ BỘ LỌC ĐA TIÊU CHÍ -->
-    <form class="list-toolbar" method="get" action="<?= e(base_path() . '/index.php') ?>" aria-label="Tìm kiếm và lọc booking" style="display: flex; flex-wrap: wrap; gap: 14px; background: var(--surface, #fff); padding: 18px; border: 1px solid var(--border, #e0e0e0); border-radius: 8px; margin-bottom: 24px;">
-        <input type="hidden" name="route" value="/admin/bookings">
-
-        <!-- 1. Tìm kiếm từ khóa -->
-        <div class="form-group" style="flex: 1 1 220px; min-width: 180px;">
-            <label for="filter-q" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: var(--muted, #666);">Mã đơn / Mã chuyển khoản / Khách</label>
-            <input class="form-control" id="filter-q" type="search" name="q" maxlength="100" placeholder="VD: 15, PAY2611..., Nguyễn..." value="<?= e($filters['q']) ?>">
-        </div>
-
-        <!-- 2. Loại ngày -->
-        <div class="form-group" style="flex: 0 1 140px; min-width: 130px;">
-            <label for="filter-date-type" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: var(--muted, #666);">Loại ngày lọc</label>
-            <select class="form-control" id="filter-date-type" name="date_type">
-                <option value="ngay_choi" <?= ($filters['date_type'] ?? '') === 'ngay_choi' ? 'selected' : '' ?>>Ngày chơi</option>
-                <option value="ngay_tao" <?= ($filters['date_type'] ?? '') === 'ngay_tao' ? 'selected' : '' ?>>Ngày đặt đơn</option>
-            </select>
-        </div>
-
-        <!-- 3. Từ ngày -->
-        <div class="form-group" style="flex: 0 1 140px; min-width: 130px;">
-            <label for="filter-date-from" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: var(--muted, #666);">Từ ngày</label>
-            <input class="form-control" id="filter-date-from" type="date" name="date_from" value="<?= e($filters['date_from']) ?>">
-        </div>
-
-        <!-- 4. Đến ngày -->
-        <div class="form-group" style="flex: 0 1 140px; min-width: 130px;">
-            <label for="filter-date-to" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: var(--muted, #666);">Đến ngày</label>
-            <input class="form-control" id="filter-date-to" type="date" name="date_to" value="<?= e($filters['date_to']) ?>">
-        </div>
-
-        <!-- 5. Cơ sở (nếu được phép chọn nhiều cơ sở) -->
-        <?php if ($scope['facility'] === null): ?>
-            <div class="form-group" style="flex: 1 1 180px; min-width: 160px;">
-                <label for="filter-facility" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: var(--muted, #666);">Cơ sở thể thao</label>
-                <select class="form-control" id="filter-facility" name="facility_id">
-                    <option value="">Tất cả cơ sở</option>
-                    <?php foreach ($facilities as $fac): ?>
-                        <option value="<?= e($fac['ma_co_so']) ?>" <?= ((string) $filters['facility_id']) === (string) $fac['ma_co_so'] ? 'selected' : '' ?>>
-                            <?= e($fac['ten_co_so']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-        <?php endif; ?>
-
-        <!-- 6. Sân cụ thể (nếu có danh sách sân) -->
-        <?php if (!empty($courts)): ?>
-            <div class="form-group" style="flex: 1 1 150px; min-width: 130px;">
-                <label for="filter-court" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: var(--muted, #666);">Sân cụ thể</label>
-                <select class="form-control" id="filter-court" name="court_id">
-                    <option value="">Tất cả sân</option>
-                    <?php foreach ($courts as $c): ?>
-                        <option value="<?= e($c['ma_san']) ?>" <?= ((string) $filters['court_id']) === (string) $c['ma_san'] ? 'selected' : '' ?>>
-                            <?= e($c['ten_san']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-        <?php endif; ?>
-
-        <!-- 7. Trạng thái Booking -->
-        <div class="form-group" style="flex: 0 1 150px; min-width: 130px;">
-            <label for="filter-booking-status" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: var(--muted, #666);">TT Booking</label>
-            <select class="form-control" id="filter-booking-status" name="booking_status">
-                <option value="">Tất cả trạng thái</option>
-                <?php foreach ($bookingStatusLabels as $val => $lbl): ?>
-                    <option value="<?= e($val) ?>" <?= $filters['booking_status'] === $val ? 'selected' : '' ?>><?= e($lbl) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-
-        <!-- 8. Trạng thái Thanh toán -->
-        <div class="form-group" style="flex: 0 1 150px; min-width: 130px;">
-            <label for="filter-payment-status" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: var(--muted, #666);">TT Thanh toán</label>
-            <select class="form-control" id="filter-payment-status" name="payment_status">
-                <option value="">Tất cả trạng thái</option>
-                <?php foreach ($paymentStatusLabels as $val => $lbl): ?>
-                    <option value="<?= e($val) ?>" <?= $filters['payment_status'] === $val ? 'selected' : '' ?>><?= e($lbl) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-
-        <!-- 9. Số lượng hiển thị -->
-        <div class="form-group" style="flex: 0 1 100px;">
-            <label for="filter-per-page" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: var(--muted, #666);">Hiển thị</label>
-            <select class="form-control" id="filter-per-page" name="per_page">
-                <?php foreach ([10, 20, 50] as $sz): ?>
-                    <option value="<?= $sz ?>" <?= $per_page === $sz ? 'selected' : '' ?>><?= $sz ?> / trang</option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-
-        <!-- Nút hành động -->
-        <div class="list-toolbar__actions" style="display: flex; align-items: flex-end; gap: 8px;">
-            <button class="btn btn--primary" type="submit" style="padding: 9px 18px;">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" style="width: 16px; height: 16px;"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="2"/></svg>
-                <span>Tìm kiếm</span>
-            </button>
-            <a class="btn btn--outline" href="<?= e(url('/admin/bookings')) ?>" style="padding: 9px 14px;">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" style="width: 16px; height: 16px;"><path d="M4 4v6h6M4.5 10a8 8 0 1 1-.2 4" stroke="currentColor" stroke-width="2"/></svg>
-                <span>Đặt lại</span>
-            </a>
-        </div>
-    </form>
+    <?php
+    $toolbarUi = 'modern';
+    $listPath = '/admin/bookings';
+    $listLabel = 'đơn đặt sân';
+    $toolbarOptions = ['showTotal' => false, 'pageSize' => [10, 20, 50], 'searchMaxLength' => 100];
+    $filterFields = [
+        'q' => ['label' => 'Tìm theo mã, tên hoặc số điện thoại'],
+        'date_type' => ['label' => 'Loại ngày', 'default' => 'ngay_choi', 'allowAll' => false, 'options' => ['ngay_choi' => 'Ngày chơi', 'ngay_tao' => 'Ngày đặt đơn']],
+        'dates' => ['type' => 'date_range', 'label' => 'Khoảng ngày', 'names' => ['date_from', 'date_to']],
+        'amount' => ['type' => 'range', 'label' => 'Tổng tiền', 'names' => ['amount_min', 'amount_max'],
+            'min' => $amountBounds['min'] ?? null, 'max' => $amountBounds['max'] ?? null,
+            'step' => '0.01', 'inputMin' => 0, 'inputStep' => '0.01', 'unit' => 'đ'],
+    ];
+    if ($scope['facility'] === null) {
+        $filterFields['facility_id'] = ['label' => 'Cơ sở thể thao', 'options' => array_column($facilities, 'ten_co_so', 'ma_co_so')];
+    }
+    if (!empty($courts)) {
+        $filterFields['court_id'] = ['label' => 'Sân', 'options' => array_column($courts, 'ten_san', 'ma_san')];
+    }
+    $filterFields['booking_status'] = ['label' => 'Trạng thái booking', 'options' => $bookingStatusLabels];
+    $filterFields['payment_status'] = ['label' => 'Trạng thái thanh toán', 'options' => $paymentStatusLabels];
+    $listDetailQuery = '&' . http_build_query(['list' => array_replace($filters, ['page' => $page])]);
+    require __DIR__ . '/../partials/list-toolbar.php';
+    ?>
 
     <!-- BẢNG DANH SÁCH BOOKING -->
     <div class="catalog-table-wrap" tabindex="0" role="region" aria-label="Danh sách đơn đặt sân" style="background: var(--surface, #fff); border: 1px solid var(--border, #e0e0e0); border-radius: 8px; overflow-x: auto;">
@@ -207,7 +125,7 @@ $roleRoot = match ($scope['role'] ?? '') {
                 <tr style="border-bottom: 1px solid var(--border, #eee);">
                     <td class="list-stt" style="padding: 12px 14px;"><?= $stt ?></td>
                     <td style="padding: 12px 14px;">
-                        <a href="<?= e(url('/admin/bookings/show') . '&id=' . $row['ma_dat_san']) ?>" style="font-weight: 700; color: #1a73e8; text-decoration: none;">
+                        <a href="<?= e(url('/admin/bookings/show') . '&id=' . $row['ma_dat_san'] . $listDetailQuery) ?>" style="font-weight: 700; color: #1a73e8; text-decoration: none;">
                             #<?= e($row['ma_dat_san']) ?>
                         </a>
                         <?php if (!empty($row['ma_tham_chieu'])): ?>
@@ -264,8 +182,8 @@ $roleRoot = match ($scope['role'] ?? '') {
                             'reconcile' => '<path d="M14 3H5v18h14V8l-5-5Zm0 0v5h5M8 12h8m-8 4h4"/>',
                         ];
                         ob_start(); ?>
-                        <a class="list-action list-action--view" role="menuitem" href="<?= e(url('/admin/bookings/show?id=' . $row['ma_dat_san'])) ?>"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><?= $bookingIcons['view'] ?></svg><span>Xem chi tiết</span></a>
-                        <?php if ($actions['view_reconciliation']): ?><a class="list-action list-action--reconcile" role="menuitem" href="<?= e(url('/admin/bookings/show?id=' . $row['ma_dat_san']) . '#booking-operations') ?>"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><?= $bookingIcons['reconcile'] ?></svg><span>Xem đối soát</span></a><?php endif; ?>
+                        <a class="list-action list-action--view" role="menuitem" href="<?= e(url('/admin/bookings/show?id=' . $row['ma_dat_san']) . $listDetailQuery) ?>"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><?= $bookingIcons['view'] ?></svg><span>Xem chi tiết</span></a>
+                        <?php if ($actions['view_reconciliation']): ?><a class="list-action list-action--reconcile" role="menuitem" href="<?= e(url('/admin/bookings/show?id=' . $row['ma_dat_san']) . $listDetailQuery . '#booking-operations') ?>"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><?= $bookingIcons['reconcile'] ?></svg><span>Xem đối soát</span></a><?php endif; ?>
                         <?php foreach (['confirm' => 'Xác nhận thanh toán', 'cancel' => 'Từ chối / Hủy', 'reconcile' => $actions['late'] ? 'Ghi nhận tiền chuyển muộn' : 'Đối soát giao dịch'] as $action => $label): if (!$scope['can_confirm'] || !$actions[$action]) continue; ?>
                         <button class="list-action list-action--<?= e($action) ?>" role="menuitem" type="button" data-booking-action="<?= e($action) ?>" data-booking-target="booking-dialog-<?= (int) $row['ma_dat_san'] ?>"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><?= $bookingIcons[$action] ?></svg><span><?= e($label) ?></span></button>
                         <?php endforeach; ?>
@@ -298,7 +216,7 @@ $roleRoot = match ($scope['role'] ?? '') {
         <nav class="catalog-pagination" aria-label="Phân trang đơn đặt sân" style="margin-top: 24px; display: flex; justify-content: center; gap: 8px;">
             <?php for ($p = 1; $p <= $pages; $p++): ?>
                 <?php
-                $pageParams = array_merge($_GET, ['page' => $p, 'route' => '/admin/bookings']);
+                $pageParams = array_replace($filters, ['page' => $p, 'route' => '/admin/bookings']);
                 $pageUrl = base_path() . '/index.php?' . http_build_query($pageParams);
                 ?>
                 <a class="btn <?= $p === $page ? 'btn--primary' : 'btn--outline' ?>" href="<?= e($pageUrl) ?>" style="padding: 6px 12px;">

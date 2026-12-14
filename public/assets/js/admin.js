@@ -1,4 +1,4 @@
-/* Sidebar interaction only; forms and authentication keep their existing flow. */
+/* Shared Admin interactions: sidebar, account menu, money inputs and confirmation. */
 (() => {
   'use strict';
   const sidebar = document.getElementById('admin-sidebar');
@@ -116,6 +116,40 @@
   restoreScroll();
 })();
 
+// Account Dropdown
+(() => {
+  'use strict';
+
+  const menu = document.querySelector('[data-account-menu]');
+  if (!menu) return;
+
+  const trigger = menu.querySelector('summary');
+
+  document.addEventListener('click', event => {
+    if (menu.open && !menu.contains(event.target)) {
+      menu.open = false;
+    }
+  });
+
+  menu.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !menu.open) return;
+
+    event.preventDefault();
+    menu.open = false;
+    trigger?.focus({ preventScroll: true });
+  });
+
+  menu.addEventListener('focusout', event => {
+    if (!menu.contains(event.relatedTarget)) {
+      menu.open = false;
+    }
+  });
+
+  window.addEventListener('pageshow', () => {
+    menu.open = false;
+  });
+})();
+
 // Localized display only. The existing field name submits a decimal string, never a float.
 (() => {
   'use strict';
@@ -135,7 +169,7 @@
     return whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
       + (fraction !== undefined && (editing || !/^0*$/.test(fraction)) ? ',' + fraction : '');
   };
-  document.querySelectorAll('[data-money-input]').forEach(input => {
+  const initializeMoney = root => root.querySelectorAll('[data-money-input][name]').forEach(input => {
     const name = input.name;
     const nativeNumber = input.type === 'number' ? input.cloneNode() : null;
     const hidden = document.createElement('input');
@@ -192,6 +226,8 @@
     input.form?.addEventListener('formdata', event => { sync(false); event.formData.set(name, hidden.value); });
     input.form?.addEventListener('reset', () => requestAnimationFrame(() => { lastDisplay = null; sync(false, 'server'); }));
   });
+  initializeMoney(document);
+  document.addEventListener('workspace:form-rendered', event => initializeMoney(event.target));
 })();
 
 // Confirmation UI only; native POST fields, CSRF and validation remain on the original form.

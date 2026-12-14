@@ -12,7 +12,7 @@ $status = $value($old, 'trang_thai', 'HOAT_DONG');
 <section class="container account-page catalog-page catalog-workspace workspace-page">
     <header class="account-page__intro catalog-heading module-heading"><div>
         <p class="eyebrow">Quản trị tập đoàn / Công ty nhượng quyền</p>
-        <h1 class="account-h1">Thêm công ty</h1><p class="module-subtitle">Thông tin pháp lý, liên hệ và trạng thái hợp tác.</p>
+        <p class="module-subtitle">Thông tin pháp lý, liên hệ và trạng thái hợp tác.</p>
     </div><a class="btn btn--outline workspace-back admin-back-link" href="<?= e(admin_context_url('/admin/companies')) ?>">Quay lại danh sách</a></header>
     <form class="catalog-form module-form workspace-form" method="post" action="<?= e(admin_context_url('/admin/companies')) ?>">
         <?= csrf_field() ?>

@@ -71,6 +71,7 @@ final class AdminBookingController extends Controller
             'user' => $user,
             'scope' => $scope,
             'filters' => $filters,
+            'amountBounds' => $this->model->amountBounds($scope),
             'facilities' => $facilities,
             'courts' => $courts,
             'items' => $data['items'],
@@ -134,7 +135,16 @@ final class AdminBookingController extends Controller
         $oldInput = $_SESSION['booking_old'] ?? [];
         unset($_SESSION['booking_notice'], $_SESSION['booking_error'], $_SESSION['booking_validation_errors'], $_SESSION['booking_old']);
 
+        $listUrl = url('/admin/bookings');
+        if (is_array($_GET['list'] ?? null)) {
+            try {
+                $listUrl .= '&' . http_build_query($this->service->validateFilters($_GET['list'], $scope));
+            } catch (HttpException $exception) {
+                if ($exception->status !== 422) throw $exception;
+            }
+        }
         $this->render('admin/bookings/show', [
+            'listUrl' => $listUrl,
             'title' => "Chi tiết đơn đặt sân #$id",
             'user' => $user,
             'scope' => $scope,
@@ -281,8 +291,13 @@ final class AdminBookingController extends Controller
     {
         if (($_POST['from_list'] ?? '') === '1') {
             $query = is_array($_POST['list'] ?? null) ? $_POST['list'] : [];
-            $filters = $this->service->validateFilters($query, BookingManagementService::resolveScope($user));
-            $this->redirect('/admin/bookings?' . http_build_query($filters));
+            try {
+                $filters = $this->service->validateFilters($query, BookingManagementService::resolveScope($user));
+                $this->redirect('/admin/bookings?' . http_build_query($filters));
+            } catch (HttpException $exception) {
+                if ($exception->status !== 422) throw $exception;
+                $this->redirect('/admin/bookings');
+            }
         }
         $this->redirect('/admin/bookings/show?id=' . $id);
     }

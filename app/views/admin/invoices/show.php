@@ -17,6 +17,7 @@ $roleRoot = match ($scope['role'] ?? '') {
     default => ['/admin', 'Quản trị'],
 };
 ?>
+<?php $workspaceTitle = 'Hóa đơn #' . ($invoice['so_hoa_don'] ?: ('HD' . str_pad($invoice['ma_hoa_don'], 6, '0', STR_PAD_LEFT))); ?>
 <section class="container catalog-page catalog-workspace detail-page">
     <nav class="catalog-nav" aria-label="Điều hướng">
         <a href="<?= e(url($roleRoot[0])) ?>"><?= e($roleRoot[1]) ?></a>
@@ -30,7 +31,6 @@ $roleRoot = match ($scope['role'] ?? '') {
     <header class="catalog-heading" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px;">
         <div>
             <p class="eyebrow">HÓA ĐƠN THANH TOÁN / STRYKE</p>
-            <h1>Hóa đơn #<?= e($invoice['so_hoa_don'] ?: ('HD' . str_pad($invoice['ma_hoa_don'], 6, '0', STR_PAD_LEFT))) ?></h1>
             <p style="color: #666; font-size: 0.9rem; margin-top: 4px;">
                 Ngày lập: <strong><?= e(date('d/m/Y H:i:s', strtotime($invoice['ngay_lap']))) ?></strong>
                 &bull; Mã đặt sân liên kết:
@@ -54,7 +54,7 @@ $roleRoot = match ($scope['role'] ?? '') {
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
                 <span>In trực tiếp</span>
             </button>
-            <a class="btn btn--outline" href="<?= e(url('/admin/invoices')) ?>" style="padding: 10px 16px; font-weight: 600;">
+            <a class="btn btn--outline" href="<?= e($listUrl ?? url('/admin/invoices')) ?>" style="padding: 10px 16px; font-weight: 600;">
                 Quay lại danh sách
             </a>
         </div>

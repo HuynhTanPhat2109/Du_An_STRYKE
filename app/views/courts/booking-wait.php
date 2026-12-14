@@ -14,14 +14,12 @@ $states = [
 
 <?php
 $cssBookingPath = dirname(__DIR__, 3) . '/public/assets/css/booking.css';
-$cssVietqrPath = dirname(__DIR__, 3) . '/public/assets/css/vietqr.css';
 $cssActionButtonPath = dirname(__DIR__, 3) . '/public/assets/css/action-button.css';
 $jsBookingPath = dirname(__DIR__, 3) . '/public/assets/js/booking.js';
 $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
 ?>
 <link rel="stylesheet" href="<?= e(base_path().'/assets/css/booking.css?v=' . (file_exists($cssBookingPath) ? filemtime($cssBookingPath) : time())) ?>">
 <link rel="stylesheet" href="<?= e(base_path().'/assets/css/action-button.css?v=' . (file_exists($cssActionButtonPath) ? filemtime($cssActionButtonPath) : time())) ?>">
-<link rel="stylesheet" href="<?= e(base_path().'/assets/css/vietqr.css?v=' . (file_exists($cssVietqrPath) ? filemtime($cssVietqrPath) : time())) ?>">
 <script src="<?= e(base_path().'/assets/js/booking.js?v=' . (file_exists($jsBookingPath) ? filemtime($jsBookingPath) : time())) ?>" defer></script>
 <script src="<?= e(base_path().'/assets/js/vietqr.js?v=' . (file_exists($jsVietqrPath) ? filemtime($jsVietqrPath) : time())) ?>" defer></script>
 
@@ -48,11 +46,12 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
         && ($booking['trang_thai_dat_san'] === 'CHO_XAC_NHAN'
             || ($booking['trang_thai_dat_san'] === 'CHO_THANH_TOAN' && $booking['het_han_giu_san_luc'] > $now->format('Y-m-d H:i:s')));
     $isExpiredOrCanceled = in_array($booking['trang_thai_dat_san'], ['HET_HAN', 'DA_HUY'], true) && !$isConfirmedBooking && !$isReceiptWait && !$isReconcileState;
+    $hidePaymentPending = ($booking['trang_thai_dat_san'] !== 'CHO_THANH_TOAN' || !empty($receiptSubmitted) || $isReconcileState || ($payment['trang_thai'] ?? '') === 'THANH_CONG');
     ?>
 
     <?php if (!empty($receiptNotice)): ?>
-        <div class="stryke-toast-notice" style="background: rgba(200, 243, 107, 0.12); border: 1px solid rgba(200, 243, 107, 0.35); color: #c8f36b; padding: 12px 18px; border-radius: 8px; margin-bottom: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
-            <span style="font-size: 1.15rem;">✓</span>
+        <div class="stryke-toast-notice">
+            <span>✓</span>
             <span><?= e($receiptNotice) ?></span>
         </div>
     <?php endif; ?>
@@ -61,7 +60,7 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
 
     <?php if (!empty($paymentError) && !$isConfirmedBooking && !$isReconcileState): ?>
         <div class="stryke-toast-error">
-            <span style="font-size: 1.15rem;">⚠️</span>
+            <span>⚠️</span>
             <span><?= e($paymentError) ?></span>
         </div>
     <?php endif; ?>
@@ -92,154 +91,19 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
         </div>
     </div>
 
-    <!-- TH3: KHỐI CẦN ĐỐI SOÁT THANH TOÁN (CAN_DOI_SOAT) - LIÊN HỆ ZALO VỚI CHỦ SÂN -->
+    <!-- Giữ thông báo để polling có thể chặn thanh toán khi cần kiểm tra giao dịch. -->
     <div class="stryke-reconcile-box"
          data-payment-reconcile
+         role="status"
          <?= !$isReconcileState ? 'hidden' : '' ?>>
-
-        <div class="stryke-reconcile-icon-badge">
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                <line x1="12" y1="9" x2="12" y2="13"></line>
-                <line x1="12" y1="17" x2="12.01" y2="17"></line>
-            </svg>
-        </div>
-
-        <h2 class="stryke-reconcile-heading">
-            GIAO DỊCH CẦN ĐỐI SOÁT
-        </h2>
-        <p class="stryke-reconcile-subheading">
-            (Khoản thanh toán cần đối chiếu lại thông tin với chủ sân trước khi kích hoạt)
-        </p>
-
-        <!-- Thẻ lý do từ nhân viên -->
-        <div class="stryke-reconcile-reason-card">
-            <div class="stryke-reconcile-reason-header">
-                <span>⚠️</span>
-                <span>Lý do cần đối soát từ nhân viên:</span>
-            </div>
-            <p class="stryke-reconcile-reason-content" data-reconcile-reason>
-                <?= !empty($reconcileReason) ? e($reconcileReason) : 'Hệ thống chưa khớp được số tiền hoặc mã giao dịch ngân hàng của bạn. Vui lòng liên hệ chủ sân để đối chiếu nhanh.' ?>
-            </p>
-        </div>
-
-        <!-- Khung tóm tắt thông tin giao dịch -->
-        <div class="stryke-receipt-summary-card">
-            <div class="stryke-summary-grid">
-                <div class="stryke-summary-item">
-                    <span class="stryke-item-label">Mã đặt sân</span>
-                    <strong class="stryke-item-value">#<?= e($booking['ma_dat_san']) ?></strong>
-                </div>
-                <div class="stryke-summary-item">
-                    <span class="stryke-item-label">Số tiền cần thanh toán</span>
-                    <strong class="stryke-item-value accent-lime">
-                        <?= e(number_format((float) ($payment['so_tien'] ?? $booking['tong_tien_tam_tinh']), 0, ',', '.')) ?> đ
-                    </strong>
-                </div>
-                <div class="stryke-summary-item">
-                    <span class="stryke-item-label">Trạng thái</span>
-                    <span class="stryke-item-value" style="color: #fbbf24; font-weight: 700;">Cần đối soát (CAN_DOI_SOAT)</span>
-                </div>
-            </div>
-
-            <!-- Khung ảnh biên lai thu nhỏ nếu có -->
-            <?php if (!empty($receiptImage)): ?>
-                <div class="stryke-receipt-thumbnail-section">
-                    <div class="stryke-receipt-thumb-header">
-                        <span class="stryke-thumb-title">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                                <polyline points="21 15 16 10 5 21"></polyline>
-                            </svg>
-                            Ảnh biên lai bạn đã gửi
-                        </span>
-                        <a href="<?= e($receiptImage) ?>" target="_blank" rel="noopener" class="stryke-thumb-link">
-                            Phóng to ảnh ↗
-                        </a>
-                    </div>
-
-                    <div class="stryke-receipt-thumb-container">
-                        <a href="<?= e($receiptImage) ?>" target="_blank" rel="noopener" title="Bấm vào để xem ảnh kích thước gốc" class="stryke-thumb-link-wrapper">
-                            <img src="<?= e($receiptImage) ?>" alt="Biên lai chuyển khoản" class="stryke-receipt-thumb-img">
-                            <span class="stryke-thumb-zoom-tag">🔍 Bấm để xem ảnh lớn</span>
-                        </a>
-                    </div>
-                </div>
-            <?php endif; ?>
-        </div>
-
-        <!-- Thẻ thông tin liên hệ chủ sân & Hướng dẫn đối chiếu qua Zalo -->
-        <div class="stryke-reconcile-contact-card">
-            <div class="stryke-reconcile-facility-header">
-                <div class="stryke-reconcile-facility-name">
-                    <span>🏟</span>
-                    <span><?= e($facility['ten_co_so'] ?? 'Cơ sở thể thao STRYKE') ?></span>
-                </div>
-                <?php if (!empty($facility['so_dien_thoai'])): ?>
-                    <div class="stryke-reconcile-facility-phone">
-                        SĐT / Zalo chủ sân: <strong><?= e($facility['so_dien_thoai']) ?></strong>
-                    </div>
-                <?php endif; ?>
-            </div>
-
-            <div class="stryke-reconcile-guide-title">
-                📝 Nội dung cần cung cấp khi nhắn tin Zalo:
-            </div>
-            <ol class="stryke-reconcile-guide-list">
-                <li>
-                    <strong>Mã đặt sân:</strong> <code>#<?= e($booking['ma_dat_san']) ?></code>
-                    <button type="button" class="stryke-btn-copy-memo" data-copy-text="<?= e($booking['ma_dat_san']) ?>" style="margin-left: 6px;">Sao chép mã</button>
-                </li>
-                <li>
-                    <strong>Ảnh biên lai / Sao kê:</strong> Gửi kèm ảnh chụp màn hình ứng dụng ngân hàng hiển thị giao dịch chuyển khoản thành công.
-                </li>
-            </ol>
-
-            <div class="stryke-reconcile-contact-buttons">
-                <?php
-                $facilityPhone = $facility['so_dien_thoai'] ?? '';
-                $cleanPhone = preg_replace('/[^0-9]/', '', $facilityPhone);
-                ?>
-                <?php if (!empty($cleanPhone)): ?>
-                    <a href="https://zalo.me/<?= e($cleanPhone) ?>" target="_blank" rel="noopener" class="stryke-btn-zalo">
-                        <svg width="22" height="22" viewBox="0 0 48 48" fill="none">
-                            <path d="M24 4C12.954 4 4 12.06 4 22c0 5.617 2.923 10.61 7.514 13.98-.316 2.37-1.488 6.643-1.632 7.185-.246.924.341 1.096.726.83 2.82-1.95 6.78-4.743 7.85-5.508C20.016 38.835 21.97 39 24 39c11.046 0 20-8.06 20-18S35.046 4 24 4z" fill="#fff"/>
-                            <path d="M14 26.5l5.5-8.5H14v-2h8.5v2.5L17 27h6v2H14v-2.5zm11.5-10.5h2.5v13H25.5v-13zm5 0h2.5v10.5h4.5v2.5h-7v-13z" fill="#0068ff"/>
-                        </svg>
-                        <span>Nhắn tin Zalo với chủ sân (<?= e($facilityPhone) ?>) ↗</span>
-                    </a>
-                    <a href="tel:<?= e($cleanPhone) ?>" class="stryke-btn-hotline">
-                        <span>📞 Gọi Hotline chủ sân: <strong><?= e($facilityPhone) ?></strong></span>
-                    </a>
-                <?php else: ?>
-                    <p class="stryke-reconcile-no-phone">
-                        Cơ sở chưa cung cấp số điện thoại liên hệ trực tuyến. Vui lòng liên hệ trực tiếp nhân viên quầy tại cơ sở để được hỗ trợ đối soát.
-                    </p>
-                <?php endif; ?>
-            </div>
-        </div>
-
-        <p class="stryke-receipt-reassure">
-            💡 Gửi ảnh hoặc đối soát không gia hạn giữ sân. Khoản tiền chuyển muộn cần được cơ sở xử lý riêng, không tự động giữ lại khung giờ đã hết hạn.
-        </p>
-
-        <!-- Nhóm nút điều hướng -->
-        <div class="stryke-receipt-actions">
-            <a href="<?= e(url('/booking/history')) ?>" class="stryke-btn-primary-action">
-                Xem lịch đặt tại Tài khoản của tôi ↗
-            </a>
-            <a href="<?= e(url('/')) ?>" class="stryke-btn-secondary-action">
-                Về trang chủ
-            </a>
-        </div>
+        <p>Khoản thanh toán đang được kiểm tra. Vui lòng không chuyển khoản thêm.</p>
+        <a href="<?= e(url('/booking/history')) ?>" class="stryke-btn-secondary-action">Xem lịch đặt sân</a>
     </div>
-
 
     <!-- KHUNG LƯỚI NỘI DUNG 2 CỘT (DESKTOP & MOBILE RESPONSIVE) -->
     <div class="stryke-checkout-container"
          data-payment-pending
-         <?= ($booking['trang_thai_dat_san'] !== 'CHO_THANH_TOAN' || !empty($receiptSubmitted) || $isReconcileState || ($payment['trang_thai'] ?? '') === 'THANH_CONG') ? 'hidden' : '' ?>>
+         <?= $hidePaymentPending ? 'hidden' : '' ?>>
 
         <div class="stryke-checkout-grid">
             <!-- ================= CỘT TRÁI: PHƯƠNG THỨC THANH TOÁN & TẢI ẢNH ================= -->
@@ -298,7 +162,8 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
                             và gửi ảnh vào ô bên dưới để nhân viên xác nhận đặt lịch!
                         </div>
                     </div>
-                    <?php if ($bankAccount): ?><div class="payment-checkout-upload">                    <!-- Khu vực tải ảnh chuyển khoản (Upload Proof) - TH1: Bắt buộc gửi ảnh để xác nhận -->
+                <div class="payment-checkout-upload">
+                    <!-- Tải ảnh minh chứng chuyển khoản -->
                     <form id="form-submit-receipt" action="<?= e(url('/booking/receipt')) ?>" method="post" enctype="multipart/form-data">
                         <?= csrf_field() ?>
                         <input type="hidden" name="id" value="<?= e($booking['ma_dat_san']) ?>">
@@ -348,12 +213,12 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
                             </div>
                         </div>
                     </form>
-                </div><?php endif; ?>
+                </div>
 
                 <?php else: ?>
-                    <div class="stryke-bank-missing" style="background:#fff;border:1px solid #e5e7eb;padding:24px;border-radius:12px;text-align:center;">
-                        <h3 style="color:#d97706;margin:0 0 8px;">Chưa sẵn sàng thanh toán</h3>
-                        <p style="color:#6b7280;margin:0;font-size:13px;" role="status"><?= e($paymentError ?? ($payment ? 'Cơ sở chưa cấu hình tài khoản ngân hàng hoạt động. Vui lòng liên hệ cơ sở.' : 'Chưa tạo được yêu cầu thanh toán. Bạn có thể thử lại khi booking còn hạn.')) ?></p>
+                    <div class="stryke-bank-missing">
+                        <h3>Chưa sẵn sàng thanh toán</h3>
+                        <p role="status"><?= e($paymentError ?? ($payment ? 'Cơ sở chưa cấu hình tài khoản ngân hàng hoạt động. Vui lòng liên hệ cơ sở.' : 'Chưa tạo được yêu cầu thanh toán. Bạn có thể thử lại khi booking còn hạn.')) ?></p>
                     </div>
                 <?php endif; ?>
                 </div>
@@ -472,7 +337,7 @@ $jsVietqrPath = dirname(__DIR__, 3) . '/public/assets/js/vietqr.js';
     <!-- THANH ĐIỀU HƯỚNG CỐ ĐỊNH Ở ĐÁY (STICKY BOTTOM BAR) -->
     <div class="stryke-bottom-bar"
          data-payment-pending
-         <?= ($booking['trang_thai_dat_san'] !== 'CHO_THANH_TOAN' || !empty($receiptSubmitted) || $isReconcileState || ($payment['trang_thai'] ?? '') === 'THANH_CONG') ? 'hidden' : '' ?>>
+         <?= $hidePaymentPending ? 'hidden' : '' ?>>
         <div class="stryke-bottom-inner">
             <form id="booking-payment-retry" action="<?= e(url('/booking/payment')) ?>" method="post" hidden>
                 <?= csrf_field() ?><input type="hidden" name="id" value="<?= e($booking['ma_dat_san']) ?>">

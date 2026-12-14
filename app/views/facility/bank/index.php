@@ -5,7 +5,7 @@ $canManage = in_array($role, ['QUAN_LY_CONG_TY', 'QUAN_LY_CO_SO'], true);
 ?>
 <section class="container catalog-page catalog-workspace admin-list workspace-page bank-page<?= $canManage ? '' : ' bank-page--readonly' ?>">
     <header class="catalog-heading module-heading"><div>
-        <p class="eyebrow">STRYKE / <?= e($facility['ten_co_so']) ?></p><h1>Tài khoản ngân hàng nhận tiền</h1>
+        <p class="eyebrow">STRYKE / <?= e($facility['ten_co_so']) ?></p>
         <p class="module-subtitle">Quản lý tài khoản thụ hưởng và tài khoản nhận thanh toán mặc định của cơ sở.</p>
     </div><?php if ($canManage): ?><a class="btn btn--primary" href="<?= e(url('/facility/bank/create') . '&facility_id=' . $facilityId) ?>"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Thêm tài khoản</a><?php endif; ?></header>
     <?php if (!empty($notice)): ?><p class="alert alert--success" role="status"><?= e($notice) ?></p><?php endif; ?>

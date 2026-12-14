@@ -13,21 +13,19 @@ final class LoaiSan
         $this->pdo = $pdo;
     }
 
-    public function all(?int $sportId = null): array
+    public function all(): array
     {
-        $stmt = $this->pdo->prepare(
-            'SELECT l.*, b.ten_bo_mon FROM loai_san l JOIN bo_mon b ON b.ma_bo_mon = l.ma_bo_mon'
-            . ($sportId === null ? '' : ' WHERE l.ma_bo_mon = :sport') . ' ORDER BY l.ma_loai_san DESC'
-        );
-        $stmt->execute($sportId === null ? [] : ['sport' => $sportId]);
-        return $stmt->fetchAll();
+        return $this->pdo->query(
+            'SELECT l.*, b.ten_bo_mon FROM loai_san l JOIN bo_mon b ON b.ma_bo_mon = l.ma_bo_mon ORDER BY l.ma_loai_san DESC'
+        )->fetchAll();
     }
 
     public function page(array $filters): array
     {
         return AdminList::page($this->pdo, ' FROM loai_san l JOIN bo_mon b ON b.ma_bo_mon = l.ma_bo_mon',
             'l.*, b.ten_bo_mon', 'l.ma_loai_san',
-            ['q' => 'l.ten_loai_san', 'ma_bo_mon' => 'l.ma_bo_mon', 'trang_thai' => 'l.trang_thai'], $filters);
+            ['q' => 'l.ten_loai_san', 'ma_bo_mon' => 'l.ma_bo_mon', 'trang_thai' => 'l.trang_thai'], $filters,
+            order: AdminList::catalogOrder($filters, 'l.ma_loai_san', 'l.ten_loai_san'));
     }
 
     public function countAll(): int

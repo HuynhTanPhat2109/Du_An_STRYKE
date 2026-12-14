@@ -14,7 +14,9 @@ foreach ([
     $router->get($prefix, [$controller, 'index'], $catalogAdminOnly);
     $router->get($prefix . '/create', [$controller, 'create'], $catalogAdminOnly);
     $router->post($prefix . '/store', [$controller, 'store'], $catalogAdminOnly);
-    $router->get($prefix . '/show', [$controller, 'show'], $catalogAdminOnly);
+    if ($controller instanceof LoaiSanController) {
+        $router->get($prefix . '/show', [$controller, 'show'], $catalogAdminOnly);
+    }
     $router->get($prefix . '/edit', [$controller, 'edit'], $catalogAdminOnly);
     $router->post($prefix . '/update', [$controller, 'update'], $catalogAdminOnly);
     $router->get($prefix . '/delete', [$controller, 'confirmDelete'], $catalogAdminOnly);

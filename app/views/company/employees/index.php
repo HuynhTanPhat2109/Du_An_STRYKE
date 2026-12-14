@@ -1,7 +1,7 @@
 <?php $basePath ??= '/company'; $isFacility = $basePath === '/facility'; $listPath = $basePath . '/employees'; $bodyClass = 'page-catalog'; $employees = $employees ?? []; $formatDate = require dirname(__DIR__, 2) . '/admin/partials/format-date.php';
 ?>
 <section class="container account-page catalog-page admin-list catalog-workspace workspace-page">
-    <header class="account-page__intro catalog-heading module-heading"><div><p class="eyebrow"><?= $isFacility ? 'Cơ sở' : 'Công ty' ?> / Nhân viên</p><h1 class="account-h1">Quản lý nhân viên</h1><p>Danh sách nhân viên thuộc <?= $isFacility ? 'cơ sở được phân công' : 'công ty của bạn' ?>.</p></div>
+    <header class="account-page__intro catalog-heading module-heading"><div><p class="eyebrow"><?= $isFacility ? 'Cơ sở' : 'Công ty' ?> / Nhân viên</p><p>Danh sách nhân viên thuộc <?= $isFacility ? 'cơ sở được phân công' : 'công ty của bạn' ?>.</p></div>
     <a class="btn btn--primary" href="<?= e(admin_context_url($basePath . '/employees/create')) ?>">Thêm nhân viên</a></header>
 
     <?php require dirname(__DIR__, 2) . '/admin/partials/management-toolbar.php'; ?>

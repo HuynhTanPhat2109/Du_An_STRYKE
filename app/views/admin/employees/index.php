@@ -3,7 +3,6 @@
 <section class="container account-page catalog-page admin-list catalog-workspace workspace-page">
     <header class="catalog-heading module-heading"><div>
         <p class="eyebrow">Quản trị tập đoàn / Nhân viên</p>
-        <h1 class="account-h1">Nhân sự toàn hệ thống</h1>
         <p>Quản lý công ty, quản lý cơ sở, nhân viên và hồ sơ chưa cấp tài khoản.</p>
     </div><a class="btn btn--primary" href="<?= e(admin_context_url('/admin/employees/create')) ?>">Thêm quản lý công ty</a></header>
 

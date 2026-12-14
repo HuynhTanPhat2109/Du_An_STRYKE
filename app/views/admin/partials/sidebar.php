@@ -34,10 +34,13 @@ $icons = [
 ?>
 <aside class="admin-sidebar" id="admin-sidebar" data-scroll-scope="<?= e($role ?? '') ?>" aria-label="Điều hướng quản trị">
     <div class="admin-sidebar__brand">
-        <a class="navbar__brand" href="<?= e(url($brandHome ?? $workspaceHome ?? '/admin')) ?>" aria-label="STRYKE — Khu vực của bạn">
+        <a class="navbar__brand" href="<?= e(url($brandHome)) ?>" aria-label="STRYKE — Khu vực của bạn">
             <svg class="brand-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="3" y="5" width="30" height="26" rx="1"/><path d="M18 5v26M3 11h7v14H3m30-14h-7v14h7"/><circle cx="18" cy="18" r="5"/></svg>
             <span>STRYKE<span class="brand-dot">.</span></span>
         </a>
+        <button class="admin-sidebar__toggle" data-sidebar-collapse type="button" aria-controls="admin-sidebar" aria-expanded="true" aria-label="Thu gọn Sidebar" title="Thu gọn hoặc mở rộng sidebar" hidden>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m11 17-5-5 5-5m7 10-5-5 5-5"/></svg>
+        </button>
         <button class="admin-sidebar__close" id="admin-sidebar-close" type="button" aria-label="Đóng menu quản trị" hidden>
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
         </button>
@@ -71,5 +74,10 @@ $icons = [
             </section>
         <?php endforeach; ?>
     </nav>
-    <p class="admin-sidebar__footer"><span class="status-dot" aria-hidden="true"></span> Khu vực vận hành STRYKE</p>
+    <form class="admin-sidebar__footer" method="post" action="<?= e(url('/logout')) ?>">
+        <?= csrf_field() ?>
+        <button class="admin-sidebar__logout" type="submit" aria-label="Đăng xuất" title="Đăng xuất">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m-1-8h11m-4-4 4 4-4 4"/></svg>
+        </button>
+    </form>
 </aside>

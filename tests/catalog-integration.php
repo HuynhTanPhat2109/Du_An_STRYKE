@@ -153,7 +153,7 @@ $types = new App\Models\LoaiSan($pdo);
 try {
     $guestToken = catalogToken(catalogRequest($guest, '/login'));
     foreach (['bo-mon', 'loai-san'] as $module) {
-        foreach (['', '/create', '/show', '/edit', '/delete'] as $suffix) {
+        foreach ($module === 'bo-mon' ? ['', '/create', '/edit', '/delete'] : ['', '/create', '/show', '/edit', '/delete'] as $suffix) {
             checkCatalog(catalogRequest($guest, '/admin/' . $module . $suffix, null, ['id' => '1'])['status'] === 303, 'guest GET protected');
         }
         foreach (['/store', '/update', '/delete'] as $suffix) {
@@ -229,10 +229,11 @@ try {
     checkCatalog(catalogRequest($admin, '/admin/bo-mon/store', ['_token' => $token, 'ten_bo_mon' => ['bad'], 'trang_thai' => 'HOAT_DONG'])['status'] === 422, 'array name rejected');
     foreach (['0', '-1', '01', '1bad', '2147483648', ['1']] as $badId) {
         foreach (['bo-mon', 'loai-san'] as $module) {
-            checkCatalog(catalogRequest($admin, '/admin/' . $module . '/show', null, ['id' => $badId])['status'] === 404, 'invalid route ID');
+            $action = $module === 'bo-mon' ? '/edit' : '/show';
+            checkCatalog(catalogRequest($admin, '/admin/' . $module . $action, null, ['id' => $badId])['status'] === 404, 'invalid route ID');
         }
     }
-    checkCatalog(catalogRequest($admin, '/admin/bo-mon/show', null, ['id' => '2147483647'])['status'] === 404, 'nonexistent record');
+    checkCatalog(catalogRequest($admin, '/admin/bo-mon/edit', null, ['id' => '2147483647'])['status'] === 404, 'nonexistent record');
     $createForm = catalogRequest($admin, '/admin/loai-san/create');
     checkCatalog($createForm['status'] === 200 && strpos($createForm['body'], 'value="' . $a . '"') !== false
         && strpos($createForm['body'], 'value="' . $c . '"') === false, 'create options contain only active parents');
@@ -246,7 +247,8 @@ try {
     checkCatalog(catalogRequest($admin, '/admin/loai-san/store', ['_token' => $token] + $typeA)['status'] === 422, 'duplicate type within same parent');
     $details = catalogRequest($admin, '/admin/loai-san/show', null, ['id' => (string) $type1]);
     checkCatalog($details['status'] === 200 && strpos($details['body'], '&lt;img') !== false && strpos($details['body'], '<img src=x') === false, 'detail escapes HTML');
-    checkCatalog(strpos(catalogRequest($admin, '/admin/bo-mon/show', null, ['id' => (string) $a])['body'], $typeA['ten_loai_san']) !== false, 'sport detail links its types');
+    checkCatalog(catalogRequest($admin, '/admin/bo-mon/show', null, ['id' => (string) $a])['status'] === 404, 'retired sport detail route returns 404 for an existing record');
+    checkCatalog(str_contains($details['body'], 'route=%2Fadmin%2Fbo-mon&amp;q=' . urlencode($sportA['ten_bo_mon'])), 'court type detail links to the filtered sports list');
     checkCatalog(catalogRequest($admin, '/admin/bo-mon/update', ['_token' => $token, 'id' => (string) $a] + $sportA)['status'] === 303, 'unchanged update succeeds');
     checkCatalog(catalogRequest($admin, '/admin/bo-mon/update', ['_token' => $token, 'id' => (string) $a] + array_replace($sportA, ['trang_thai' => 'NGUNG']))['status'] === 422, 'active type prevents stopping sport');
     checkCatalog($sports->find($a)['trang_thai'] === 'HOAT_DONG' && $types->find($type1)['trang_thai'] === 'HOAT_DONG', 'no child status cascade');
@@ -305,7 +307,7 @@ try {
         curl_setopt($other, CURLOPT_COOKIELIST, 'ALL');
         $otherToken = catalogLogin($other, $fixtureUser, $fixturePassword);
         foreach (['bo-mon', 'loai-san'] as $module) {
-            foreach (['', '/create', '/show', '/edit', '/delete'] as $suffix) {
+            foreach ($module === 'bo-mon' ? ['', '/create', '/edit', '/delete'] : ['', '/create', '/show', '/edit', '/delete'] as $suffix) {
                 checkCatalog(catalogRequest($other, '/admin/' . $module . $suffix, null, ['id' => (string) ($module === 'bo-mon' ? $a : $type1)])['status'] === 403, 'deny GET for ' . $roleCode);
             }
             foreach (['/store', '/update', '/delete'] as $suffix) {

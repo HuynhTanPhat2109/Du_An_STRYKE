@@ -7,7 +7,60 @@ use Core\HttpException;
 final class AdminListService
 {
     public const NAME_SORTS = ['newest' => 'Mới nhất', 'name_asc' => 'Tên A–Z', 'name_desc' => 'Tên Z–A'];
+    public const CATALOG_SORTS = ['' => 'Mặc định', 'name_asc' => 'Tên A–Z', 'name_desc' => 'Tên Z–A'];
+    public const PRICE_SORTS = self::CATALOG_SORTS + ['price_asc' => 'Giá tăng dần', 'price_desc' => 'Giá giảm dần'];
     public const CONTRACT_SORTS = ['newest' => 'Mới nhất', 'start_asc' => 'Bắt đầu tăng dần', 'start_desc' => 'Bắt đầu giảm dần', 'end_asc' => 'Kết thúc tăng dần', 'end_desc' => 'Kết thúc giảm dần'];
+
+    public static function courtTypeFilters(array $query): array
+    {
+        $sports = [];
+        foreach ((array) ($query['ma_bo_mon'] ?? []) as $value) {
+            $id = is_int($value) || is_string($value) ? trim((string) $value) : '';
+            if (CoSoService::validId($id)) $sports[$id] = $id;
+        }
+        return self::filters($query, [], ['trang_thai' => ['HOAT_DONG', 'NGUNG'], 'sort' => array_keys(self::CATALOG_SORTS)])
+            + ['ma_bo_mon' => array_values($sports)];
+    }
+
+    // So sánh đúng độ chính xác DECIMAL(12,2) của các tổng tiền trong schema.
+    public static function amountRange(array $query): array
+    {
+        $range = [];
+        foreach (['amount_min', 'amount_max'] as $key) {
+            $value = $query[$key] ?? '';
+            if (!is_string($value) || ($value !== '' && !preg_match('/\A\d{1,10}(?:\.\d{1,2})?\z/', $value))) {
+                throw new HttpException(422, 'Khoảng tổng tiền không hợp lệ.');
+            }
+            $range[$key] = $value;
+        }
+        $cents = static function (string $amount): int {
+            [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
+            return (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
+        };
+        if ($range['amount_min'] !== '' && $range['amount_max'] !== ''
+            && $cents($range['amount_min']) > $cents($range['amount_max'])) {
+            throw new HttpException(422, 'Tổng tiền tối đa phải từ mức tối thiểu trở lên.');
+        }
+        return $range;
+    }
+
+    public static function dateRange(array $query): array
+    {
+        $range = [];
+        foreach (['date_from', 'date_to'] as $key) {
+            $value = $query[$key] ?? '';
+            if (!is_string($value) || ($value !== '' &&
+                (!preg_match('/\A(\d{4})-(\d{2})-(\d{2})\z/', $value, $parts)
+                    || !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])))) {
+                throw new HttpException(422, 'Khoảng ngày lọc không hợp lệ.');
+            }
+            $range[$key] = $value;
+        }
+        if ($range['date_from'] !== '' && $range['date_to'] !== '' && $range['date_from'] > $range['date_to']) {
+            throw new HttpException(422, 'Ngày đến phải bằng hoặc sau ngày từ.');
+        }
+        return $range;
+    }
 
     public static function managementFilters(string $path, array $query): array
     {

@@ -83,9 +83,10 @@ try {
             if ($page === 'form') {
                 checkFacilityUnit(str_contains($html, 'name="_token"'), 'CSRF field');
                 checkFacilityUnit((bool) preg_match('/type="submit"\s+disabled/', $html), 'no active parent disables save');
-                $form = $xpath->query('//main//form')->item(0);
+                $form = $xpath->query('//main//form[.//input[@name="id"]]')->item(0);
+                parse_str((string) parse_url($form?->getAttribute('action') ?? '', PHP_URL_QUERY), $action);
                 checkFacilityUnit($form !== null && $form->getAttribute('method') === 'post'
-                    && $form->getAttribute('action') === url('/admin/' . $module . '/update'), 'existing update POST route');
+                    && ($action['route'] ?? null) === '/admin/' . $module . '/update', 'existing update POST route');
                 checkFacilityUnit($xpath->query('.//input[@name="_token"]', $form)->item(0)?->getAttribute('value') === Core\Csrf::token(), 'current CSRF token');
             }
         }

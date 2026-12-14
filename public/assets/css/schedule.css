@@ -199,15 +199,16 @@
 }
 
 .booking-grid .court-name-head {
-    position: sticky;
-    left: 0;
+    position: relative;
     width: var(--court-width);
     min-width: var(--court-width);
-    padding: 0 10px 0 12px;
-    text-align: left;
-    vertical-align: middle;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+}
+.booking-grid thead {
     background: var(--header-bg);
-    box-shadow: 1px 0 0 var(--line-color);
 }
 
 /* Mỗi cột timeline đại diện một slot 30 phút. */
@@ -482,7 +483,7 @@
 
     width: 20px;
     height: 20px;
-    margin-top: -6px;
+    margin-top: -8px;
 
     background: #c8f36b;
     border: 3px solid #e3ffab;
@@ -922,16 +923,16 @@
 /* Mobile */
 @media (max-width: 768px) {
     .booking-schedule .booking-price-cta {
-        padding: 10px 15px;
+        padding: 8px 12px;
         font-size: 13px;
     }
 
     .booking-price-cta .second {
-        margin-left: 15px;
+        margin-left: 10px;
     }
 
     .booking-price-cta:hover .second {
-        margin-right: 20px;
+        margin-right: 10px;
     }
 }
 
@@ -1020,7 +1021,7 @@
         height: 30px;
 
         margin: 0 4px 0 0;
-        padding: 4px 9px 4px 12px;
+        padding: 4px 5px 4px 10px;
 
         font-size: 13px;
         font-weight: 600;

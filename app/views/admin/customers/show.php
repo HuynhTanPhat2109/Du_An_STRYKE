@@ -7,10 +7,10 @@ $dateTime = static fn($value) => $value ? date('d/m/Y H:i', strtotime($value)) :
 $statuses = ['CHO_THANH_TOAN' => 'Chờ thanh toán', 'CHO_XAC_NHAN' => 'Chờ xác nhận',
     'DA_XAC_NHAN' => 'Đã xác nhận', 'HOAN_THANH' => 'Hoàn thành', 'DA_HUY' => 'Đã hủy', 'HET_HAN' => 'Hết hạn'];
 ?>
+<?php $workspaceTitle = 'Khách hàng #' . $customer['ma_khach_hang']; ?>
 <section class="container catalog-page catalog-workspace detail-page workspace-page">
     <header class="detail-heading">
         <a class="btn btn--outline detail-back admin-back-link" href="<?= e(url('/admin/customers')) ?>">Quay lại danh sách</a>
-        <div class="detail-title"><h1>Khách hàng #<?= e($customer['ma_khach_hang']) ?></h1></div>
     </header>
     <div class="detail-grid">
         <section class="detail-card" aria-labelledby="customer-information">

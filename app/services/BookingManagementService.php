@@ -130,11 +130,11 @@ final class BookingManagementService
         $filters = [];
 
         // 1. Phân trang
-        $perPage = (int) ($query['per_page'] ?? 10);
+        $perPage = (CoSoService::validId($query['per_page'] ?? null) || is_int($query['per_page'] ?? null)) ? (int) $query['per_page'] : 10;
         if (!in_array($perPage, [10, 20, 50], true)) {
             $perPage = 10;
         }
-        $page = (int) ($query['page'] ?? 1);
+        $page = (CoSoService::validId($query['page'] ?? null) || is_int($query['page'] ?? null)) ? (int) $query['page'] : 1;
         if ($page < 1) {
             $page = 1;
         }
@@ -142,30 +142,26 @@ final class BookingManagementService
         $filters['page'] = $page;
 
         // 2. Tìm kiếm
-        $filters['q'] = trim((string) ($query['q'] ?? ''));
+        $filters['q'] = trim(is_string($query['q'] ?? null) ? $query['q'] : '');
 
         // 3. Loại ngày & khoảng ngày
-        $dateType = trim((string) ($query['date_type'] ?? 'ngay_choi'));
+        $dateType = trim(is_string($query['date_type'] ?? null) ? $query['date_type'] : '');
         $filters['date_type'] = in_array($dateType, ['ngay_choi', 'ngay_tao'], true) ? $dateType : 'ngay_choi';
 
-        $dateFrom = trim((string) ($query['date_from'] ?? ''));
-        $filters['date_from'] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom) ? $dateFrom : '';
-
-        $dateTo = trim((string) ($query['date_to'] ?? ''));
-        $filters['date_to'] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo) ? $dateTo : '';
+        $filters += AdminListService::dateRange($query) + AdminListService::amountRange($query);
 
         // 4. Trạng thái booking
-        $bookingStatus = trim((string) ($query['booking_status'] ?? ''));
+        $bookingStatus = trim(is_string($query['booking_status'] ?? null) ? $query['booking_status'] : '');
         $allowedBookingStatuses = ['CHO_THANH_TOAN', 'CHO_XAC_NHAN', 'DA_XAC_NHAN', 'HOAN_THANH', 'HET_HAN', 'DA_HUY'];
         $filters['booking_status'] = in_array($bookingStatus, $allowedBookingStatuses, true) ? $bookingStatus : '';
 
         // 5. Trạng thái thanh toán
-        $paymentStatus = trim((string) ($query['payment_status'] ?? ''));
-        $allowedPaymentStatuses = ['CHO_THANH_TOAN', 'THANH_CONG', 'HET_HAN', 'HUY', 'CAN_DOI_SOAT'];
+        $paymentStatus = trim(is_string($query['payment_status'] ?? null) ? $query['payment_status'] : '');
+        $allowedPaymentStatuses = ['CHO_THANH_TOAN', 'CHO_XAC_NHAN', 'THANH_CONG', 'HET_HAN', 'HUY', 'CAN_DOI_SOAT'];
         $filters['payment_status'] = in_array($paymentStatus, $allowedPaymentStatuses, true) ? $paymentStatus : '';
 
         // 6. Cơ sở (nếu scope cho phép chọn)
-        $facilityId = (int) ($query['facility_id'] ?? 0);
+        $facilityId = (CoSoService::validId($query['facility_id'] ?? null) || is_int($query['facility_id'] ?? null)) ? (int) $query['facility_id'] : 0;
         if ($scope['facility'] !== null) {
             $filters['facility_id'] = $scope['facility'];
         } else {
@@ -173,7 +169,7 @@ final class BookingManagementService
         }
 
         // 7. Sân
-        $courtId = (int) ($query['court_id'] ?? 0);
+        $courtId = (CoSoService::validId($query['court_id'] ?? null) || is_int($query['court_id'] ?? null)) ? (int) $query['court_id'] : 0;
         $filters['court_id'] = $courtId > 0 ? $courtId : '';
 
         return $filters;

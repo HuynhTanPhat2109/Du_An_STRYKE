@@ -11,7 +11,7 @@ $filterFields = [
 ?>
 <section class="container catalog-page catalog-workspace admin-list workspace-page">
     <header class="catalog-heading module-heading">
-        <div><p class="eyebrow">STRYKE / Cơ sở thể thao</p><h1>Quản lý cơ sở</h1><p class="module-subtitle">Thông tin cơ sở, liên hệ và giờ hoạt động.</p></div>
+        <div><p class="eyebrow">STRYKE / Cơ sở thể thao</p><p class="module-subtitle">Thông tin cơ sở, liên hệ và giờ hoạt động.</p></div>
         <?php if ($canCreate ?? true): ?><a class="btn btn--primary" href="<?= e(admin_context_url(($managementRoot ?? '/admin') . '/co-so/create')) ?>">Thêm cơ sở</a><?php endif; ?>
     </header>
     <?php if (!empty($notice)): ?><p class="alert alert--success" role="status"><?= e($notice) ?></p><?php endif; ?>
